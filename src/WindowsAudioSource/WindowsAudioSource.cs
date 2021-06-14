@@ -364,13 +364,13 @@ namespace WindowsAudioSource
             // Some apps (I'm looking at you Groove Music) don't support changing the playback postition, but
             // still fire a timeline properties changed event containing the initial timeline state when the
             // session is first initiated.
-            bool isPlaybackPositionEnabled;
+            bool isPlaybackPositionDisabled;
             lock (_currentSessionMutex)
             {
-                isPlaybackPositionEnabled = _currentSession?.GetPlaybackInfo()?.Controls.IsPlaybackPositionEnabled == true;
+                isPlaybackPositionDisabled = _currentSession?.GetPlaybackInfo()?.Controls.IsPlaybackPositionEnabled == false;
             }
 
-            if (!isPlaybackPositionEnabled)
+            if (isPlaybackPositionDisabled)
             {
                 _logger.Warn("Ignoring set playback progress command: Current session does not support setting playback position");
 
@@ -660,24 +660,24 @@ namespace WindowsAudioSource
                 }
             }
 
-            // Some apps (I'm looking at you Groove Music) don't support changing the playback postition, but
-            // still fire a timeline properties changed event containing the initial timeline state when the
-            // session is first initiated.
-            if (!sender.GetPlaybackInfo().Controls.IsPlaybackPositionEnabled)
-            {
-                _logger.Warn("Ignoring track progress changed event: Current session does not support setting playback position");
-
-                // Ensure all subscribers know that track progress has not changed
-                ResetTrackProgress();
-                return;
-            }
-
             try
             {
-                var currentTrackProgress = sender.GetTimelineProperties().Position;
-                if (TrySetTrackProgress(currentTrackProgress))
+                // Some apps (I'm looking at you Groove Music) don't support changing the playback postition, but
+                // still fire a timeline properties changed event containing the initial timeline state when the
+                // session is first initiated.
+                if (sender.GetPlaybackInfo()?.Controls?.IsPlaybackPositionEnabled == false)
                 {
-                    LogEventInvocationIfFailed(TrackProgressChanged, this, currentTrackProgress);
+                    _logger.Warn("Ignoring track progress changed event: Current session does not support setting playback position");
+
+                    // Ensure all subscribers know that track progress has not changed
+                    ResetTrackProgress();
+                    return;
+                }
+
+                var currentTrackProgress = sender.GetTimelineProperties()?.Position;
+                if (currentTrackProgress.HasValue && TrySetTrackProgress(currentTrackProgress.Value))
+                {
+                    LogEventInvocationIfFailed(TrackProgressChanged, this, currentTrackProgress.Value);
                 }
             }
             catch (Exception e)
@@ -1012,15 +1012,15 @@ namespace WindowsAudioSource
             // These capabilities can change based on the current session state.
             // For example, when media is already playing "IsPlayEnabled" is false and "IsPauseEnabled" is true, and the opposite is the case when media is paused.
             // Likewise, when there is no next track queued "IsNextEnabled" may be false.
-            var sessionControls = session.GetPlaybackInfo().Controls;
-            _logger.Debug($"New session for: '{session.SourceAppUserModelId}'. Capabilities: " +
-                $"Play={sessionControls.IsPlayEnabled}; " +
-                $"Pause={sessionControls.IsPauseEnabled}; " +
-                $"Next={sessionControls.IsNextEnabled}; " +
-                $"Previous={sessionControls.IsPreviousEnabled}; " +
-                $"Repeat={sessionControls.IsRepeatEnabled}; " +
-                $"Shuffle={sessionControls.IsShuffleEnabled}; " +
-                $"PlaybackPosition={sessionControls.IsPlaybackPositionEnabled}; ");
+            var sessionControls = session?.GetPlaybackInfo()?.Controls;
+            _logger.Debug($"New session for: '{session?.SourceAppUserModelId}'. Capabilities: " +
+                $"Play={sessionControls?.IsPlayEnabled}; " +
+                $"Pause={sessionControls?.IsPauseEnabled}; " +
+                $"Next={sessionControls?.IsNextEnabled}; " +
+                $"Previous={sessionControls?.IsPreviousEnabled}; " +
+                $"Repeat={sessionControls?.IsRepeatEnabled}; " +
+                $"Shuffle={sessionControls?.IsShuffleEnabled}; " +
+                $"PlaybackPosition={sessionControls?.IsPlaybackPositionEnabled}; ");
         }
 
         private void LogEventInvocationIfFailed<T>(EventHandler<T> eventHandler, object sender, T args)
