@@ -46,6 +46,9 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="EnumerableExtensionsTests.cs" />
+    <Compile Include="Helpers\EventInvocationVerifier.cs" />
+    <Compile Include="Helpers\AudioSourceEventInvocationVerifierFactory.cs" />
+    <Compile Include="Helpers\TimesExtensions.cs" />
     <Compile Include="RandomAccessStreamReferenceExtensionsTests.cs" />
     <Compile Include="RepeatModeExtensionsTests.cs" />
     <Compile Include="SessionLoggerTests.cs" />
@@ -93,6 +96,7 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <ItemGroup />
   <Import Project="$(VSToolsPath)\TeamTest\Microsoft.TestTools.targets" Condition="Exists('$(VSToolsPath)\TeamTest\Microsoft.TestTools.targets')" />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
