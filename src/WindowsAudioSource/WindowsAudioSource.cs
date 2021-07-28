@@ -521,7 +521,6 @@ namespace WindowsAudioSource
                 ResetTrackProgress();
             }
         }
-
         #endregion Session Management
 
         #region Session Manager Event Handler Delegates
@@ -533,7 +532,7 @@ namespace WindowsAudioSource
                 return;
             }
 
-            await SetCurrentSessionAsync (sender.GetCurrentSession());
+            await SetCurrentSessionAsync(sender.GetCurrentSession());
         }
 
         private async void OnSessionsChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, SessionsChangedEventArgs args)
