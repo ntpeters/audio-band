@@ -49,7 +49,7 @@ namespace WindowsAudioSource
             {
                 lock (_currentSessionSourceMutex)
                 {
-                    return _currentSourceAppUserModlelId;
+                    return _currentSourceAppUserModelId;
                 }
             }
 
@@ -57,12 +57,12 @@ namespace WindowsAudioSource
             {
                 lock (_currentSessionSourceMutex)
                 {
-                    if (value == _currentSourceAppUserModlelId)
+                    if (value == _currentSourceAppUserModelId)
                     {
                         return;
                     }
 
-                    _currentSourceAppUserModlelId = value;
+                    _currentSourceAppUserModelId = value;
                 }
 
                 LogEventInvocationIfFailed(SettingChanged, this, new SettingChangedEventArgs(SettingConstants.CurrentSessionSourceName));
@@ -240,7 +240,7 @@ namespace WindowsAudioSource
         private bool _isPlaybackPositionEnabled;
 
         // Settings
-        private string _currentSourceAppUserModlelId = string.Empty;
+        private string _currentSourceAppUserModelId = string.Empty;
         private string _currentSourceType = string.Empty;
         private IList<string> _disallowedAppUserModelIds = new List<string>();
         private string _disallowedAppUserModelIdsDisplayText = string.Empty;
@@ -292,13 +292,12 @@ namespace WindowsAudioSource
             }
 
             var sessionManager = await _windowsAudioSessionManagerFactory.GetInstanceAsync();
-            SetSessionManager(sessionManager);
+            await SetSessionManagerAsync(sessionManager);
         }
 
-        public Task DeactivateAsync()
+        public async Task DeactivateAsync()
         {
-            SetSessionManager(null);
-            return Task.CompletedTask;
+            await SetSessionManagerAsync(null);
         }
         #endregion Activation
 
@@ -431,7 +430,7 @@ namespace WindowsAudioSource
         #endregion Controls
 
         #region Session Management
-        private void SetSessionManager(IGlobalSystemMediaTransportControlsSessionManagerWrapper newSessionManager)
+        private async Task SetSessionManagerAsync(IGlobalSystemMediaTransportControlsSessionManagerWrapper newSessionManager)
         {
             lock (_sessionManagerMutex)
             {
@@ -456,15 +455,15 @@ namespace WindowsAudioSource
             if (_sessionManager != null)
             {
                 // Get the current session from the new session manager, and update everything with it
-                SetCurrentSession(_sessionManager.GetCurrentSession());
+                await SetCurrentSessionAsync(_sessionManager.GetCurrentSession());
             }
             else
             {
-                SetCurrentSession(null);
+                await SetCurrentSessionAsync(null);
             }
         }
 
-        private void SetCurrentSession(IGlobalSystemMediaTransportControlsSessionWrapper newCurrentSession)
+        private async Task SetCurrentSessionAsync(IGlobalSystemMediaTransportControlsSessionWrapper newCurrentSession)
         {
             // Check whether the new session has been disallowed by the user
             if (!IsSessionAllowed(newCurrentSession, out var disallowMessage))
@@ -506,9 +505,9 @@ namespace WindowsAudioSource
             if (newCurrentSession != null)
             {
                 // Update everything for the new session
-                OnPlaybackInfoChanged(newCurrentSession, null);
+                await OnPlaybackInfoChangedAsync(newCurrentSession, null);
                 OnTimelinePropertiesChanged(newCurrentSession, null);
-                OnMediaPropertiesChanged(newCurrentSession, null);
+                await OnMediaPropertiesChangedAsync(newCurrentSession, null);
 
                 LogSessionCapabilities(newCurrentSession);
             }
@@ -517,7 +516,7 @@ namespace WindowsAudioSource
                 _logger.Debug("New session is null, resetting media info and playback state");
 
                 // If there is no new session, reset everything
-                ResetPlaybackInfo();
+                await ResetPlaybackInfoAsync();
                 ResetTrackInfo();
                 ResetTrackProgress();
             }
@@ -526,7 +525,7 @@ namespace WindowsAudioSource
         #endregion Session Management
 
         #region Session Manager Event Handler Delegates
-        private void OnCurrentSessionChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, CurrentSessionChangedEventArgs args)
+        private async void OnCurrentSessionChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, CurrentSessionChangedEventArgs args)
         {
             if (sender == null)
             {
@@ -534,10 +533,10 @@ namespace WindowsAudioSource
                 return;
             }
 
-            SetCurrentSession(sender.GetCurrentSession());
+            await SetCurrentSessionAsync (sender.GetCurrentSession());
         }
 
-        private void OnSessionsChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, SessionsChangedEventArgs args)
+        private async void OnSessionsChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, SessionsChangedEventArgs args)
         {
             if (sender == null)
             {
@@ -573,12 +572,17 @@ namespace WindowsAudioSource
                 _logger.Debug($"Better session candidate found: NewPlaybackType='{newPlaybackInfo.PlaybackType}'; NewPlaybackStatus='{newPlaybackInfo.PlaybackStatus}'; NewAppId='{newSession.SourceAppUserModelId}'");
             }
 
-            SetCurrentSession(newSession);
+            await SetCurrentSessionAsync(newSession);
         }
         #endregion Session Manager Event Handler Delegates
 
         #region Session Event Handler Delegates
-        private void OnPlaybackInfoChanged(IGlobalSystemMediaTransportControlsSessionWrapper sender, PlaybackInfoChangedEventArgs args)
+        private async void OnPlaybackInfoChanged(IGlobalSystemMediaTransportControlsSessionWrapper sender, PlaybackInfoChangedEventArgs args)
+        {
+            await OnPlaybackInfoChangedAsync(sender, args);
+        }
+
+        private async Task OnPlaybackInfoChangedAsync(IGlobalSystemMediaTransportControlsSessionWrapper sender, PlaybackInfoChangedEventArgs args)
         {
             if (sender == null)
             {
@@ -598,25 +602,25 @@ namespace WindowsAudioSource
             try
             {
                 var playbackInfo = sender.GetPlaybackInfo();
-                var currentIsPlaying = playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                var currentIsPlaying = playbackInfo?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
                 if (TrySetIsPlaying(currentIsPlaying))
                 {
                     LogEventInvocationIfFailed(IsPlayingChanged, this, currentIsPlaying);
                 }
 
-                var currentShuffle = playbackInfo.IsShuffleActive ?? false;
+                var currentShuffle = playbackInfo?.IsShuffleActive ?? false;
                 if (TrySetShuffle(currentShuffle))
                 {
                     LogEventInvocationIfFailed(ShuffleChanged, this, currentShuffle);
                 }
 
-                var currentRepeatMode = playbackInfo.AutoRepeatMode.ToRepeatMode();
+                var currentRepeatMode = playbackInfo?.AutoRepeatMode.ToRepeatMode() ?? RepeatMode.Off;
                 if (TrySetRepeatMode(currentRepeatMode))
                 {
                     LogEventInvocationIfFailed(RepeatModeChanged, this, currentRepeatMode);
                 }
 
-                CurrentSessionType = playbackInfo.PlaybackType?.ToString() ?? string.Empty;
+                CurrentSessionType = playbackInfo?.PlaybackType?.ToString() ?? string.Empty;
 
                 var playbackControls = playbackInfo?.Controls;
                 if (playbackControls == null)
@@ -633,7 +637,7 @@ namespace WindowsAudioSource
                     if (TrySetIsPlaybackPositionEnabled(playbackControls.IsPlaybackPositionEnabled))
                     {
                         OnTimelinePropertiesChanged(sender, null);
-                        OnMediaPropertiesChanged(sender, null);
+                        await OnMediaPropertiesChangedAsync(sender, null);
                     }
                 }
             }
@@ -688,6 +692,11 @@ namespace WindowsAudioSource
 
         private async void OnMediaPropertiesChanged(IGlobalSystemMediaTransportControlsSessionWrapper sender, MediaPropertiesChangedEventArgs args)
         {
+            await OnMediaPropertiesChangedAsync(sender, args);
+        }
+
+        private async Task OnMediaPropertiesChangedAsync(IGlobalSystemMediaTransportControlsSessionWrapper sender, MediaPropertiesChangedEventArgs args)
+        {
             if (sender == null)
             {
                 _logger.Debug("Ignoring track info changed event: Sender is null");
@@ -708,20 +717,37 @@ namespace WindowsAudioSource
             try
             {
                 var mediaProperties = await sender.TryGetMediaPropertiesAsync();
+                if (mediaProperties == null)
+                {
+                    _logger.Debug("Ignoring track info changed event: Media properties object is null");
+                    return;
+                }
 
                 // Only set the track length for sessions that support setting the playback position.
                 // This prevents the user from being able to change the track position when it's not supported.
                 var trackLength = TimeSpan.Zero;
-                if (sender.GetPlaybackInfo().Controls.IsPlaybackPositionEnabled)
+                if (sender.GetPlaybackInfo()?.Controls?.IsPlaybackPositionEnabled == true)
                 {
-                    trackLength = sender.GetTimelineProperties().EndTime.Duration();
+                    var trackEndTime = sender.GetTimelineProperties()?.EndTime;
+                    if (trackEndTime.HasValue)
+                    {
+                        trackLength = trackEndTime.Value.Duration();
+                    }
+                    else
+                    {
+                        _logger.Debug("Failed to get track length from timeline properties. Defaulting to zero.");
+                    }
                 }
                 else
                 {
                     _logger.Warn("Ignoring track length: Current session does not support setting playback position");
                 }
 
-                // Try to convert the album art thumbnail
+                // Try to convert the album art thumbnail.
+                // Always take the new album art, regardless of whether the artist/album actually changed.
+                // This is because the change to album art can be received as a separate event invocation from
+                // the change to the rest of the track info, so we don't actually have any reliable way to know
+                // whether the album art has changed prior to reading it.
                 var (albumArt, albumArtError) = await mediaProperties.Thumbnail.TryToImageAsync();
                 if (albumArt == null)
                 {
@@ -798,7 +824,7 @@ namespace WindowsAudioSource
             }
         }
 
-        private void ResetPlaybackInfo()
+        private async Task ResetPlaybackInfoAsync()
         {
             var newIsPlaying = false;
             if (TrySetIsPlaying(newIsPlaying))
@@ -827,7 +853,7 @@ namespace WindowsAudioSource
                     session = _currentSession;
                 }
                 OnTimelinePropertiesChanged(session, null);
-                OnMediaPropertiesChanged(session, null);
+                await OnMediaPropertiesChangedAsync(session, null);
             }
 
             CurrentSessionType = string.Empty;
