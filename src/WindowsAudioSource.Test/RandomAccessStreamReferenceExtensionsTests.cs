@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Windows.Storage;
 using Windows.Storage.Streams;
 using WindowsAudioSource.Extensions;
+using WindowsAudioSource.Test.Helpers;
 using Xunit;
 
 namespace WindowsAudioSource.Test
@@ -29,8 +30,8 @@ namespace WindowsAudioSource.Test
                 Assert.Null(actualErrorMessage);
                 Assert.Equal(expectedImage.RawFormat, actualImage.RawFormat);
                 var imageConverter = new ImageConverter();
-                var expectedImageBytes = GetImageBytes(expectedImage, imageConverter);
-                var actualImageBytes = GetImageBytes(actualImage, imageConverter);
+                var expectedImageBytes = expectedImage.GetBytes(imageConverter);
+                var actualImageBytes = actualImage.GetBytes(imageConverter);
                 Assert.Equal(expectedImageBytes, actualImageBytes);
             }
         }
@@ -72,8 +73,8 @@ namespace WindowsAudioSource.Test
                 Assert.Null(actualErrorMessage);
                 Assert.Equal(expectedImage.RawFormat, actualImage.RawFormat);
                 var imageConverter = new ImageConverter();
-                var expectedImageBytes = GetImageBytes(expectedImage, imageConverter);
-                var actualImageBytes = GetImageBytes(actualImage, imageConverter);
+                var expectedImageBytes = expectedImage.GetBytes(imageConverter);
+                var actualImageBytes = actualImage.GetBytes(imageConverter);
                 Assert.Equal(expectedImageBytes, actualImageBytes);
             }
         }
@@ -112,26 +113,6 @@ namespace WindowsAudioSource.Test
 
             Assert.Null(actualImage);
             Assert.Equal(expectedErrorMessage, actualErrorMessage);
-        }
-
-        /// <summary>
-        /// Gets the raw bytes of the given image.
-        /// </summary>
-        /// <param name="image">Image to get the bytes of.</param>
-        /// <param name="imageConverter">Optional image converter to use instead of creating a new instance.</param>
-        /// <returns>A byte array representing the image.</returns>
-        private static byte[] GetImageBytes(Image image, ImageConverter imageConverter = null)
-        {
-            if (image == null)
-            {
-                return null;
-            }
-
-            imageConverter = imageConverter ?? new ImageConverter();
-            using (var imageCopy = new Bitmap(image))
-            {
-                return imageConverter.ConvertTo(imageCopy, typeof(byte[])) as byte[];
-            }
         }
     }
 }
