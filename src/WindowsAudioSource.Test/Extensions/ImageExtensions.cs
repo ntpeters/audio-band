@@ -1,6 +1,6 @@
 using System.Drawing;
 
-namespace WindowsAudioSource.Test.Helpers
+namespace WindowsAudioSource.Test.Extensions
 {
     public static class ImageExtensions
     {

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Windows.Storage;
 using Windows.Storage.Streams;
 using WindowsAudioSource.Extensions;
+using WindowsAudioSource.Test.Extensions;
 using WindowsAudioSource.Test.Helpers;
 using Xunit;
 

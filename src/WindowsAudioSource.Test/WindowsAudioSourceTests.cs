@@ -11,6 +11,7 @@ using Windows.Media.Control;
 using Windows.Storage;
 using Windows.Storage.Streams;
 using WindowsAudioSource.Extensions;
+using WindowsAudioSource.Test.Extensions;
 using WindowsAudioSource.Test.Helpers;
 using WindowsAudioSource.Wrappers;
 using Xunit;
@@ -33,6 +34,7 @@ namespace WindowsAudioSource.Test
     // - Deacivate
     public class WindowsAudioSourceTests
     {
+        #region Setup
         private static readonly string TestArtPath1 = Path.GetFullPath("Assets/test_art_1.png");
         private static readonly string TestArtPath2 = Path.GetFullPath("Assets/test_art_2.png");
 
@@ -55,6 +57,7 @@ namespace WindowsAudioSource.Test
                 Logger = new AudioSourceTestLogger(output)
             };
         }
+        #endregion Setup
 
         #region Creation
         [Fact]
