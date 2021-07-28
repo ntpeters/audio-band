@@ -46,8 +46,11 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="EnumerableExtensionsTests.cs" />
+    <Compile Include="Helpers\AudioSourceTestLogger.cs" />
     <Compile Include="Helpers\EventInvocationVerifier.cs" />
     <Compile Include="Helpers\AudioSourceEventInvocationVerifierFactory.cs" />
+    <Compile Include="Helpers\ImageExtensions.cs" />
+    <Compile Include="Helpers\SettingChangedEventExpectation.cs" />
     <Compile Include="Helpers\TimesExtensions.cs" />
     <Compile Include="RandomAccessStreamReferenceExtensionsTests.cs" />
     <Compile Include="RepeatModeExtensionsTests.cs" />
