@@ -256,7 +256,7 @@ namespace WindowsAudioSource
         private readonly object _shuffleMutex = new object();
         private readonly object _repeatModeMutex = new object();
         private readonly object _isPlaybackProgressEnabledMutex = new object();
-        private readonly SemaphoreSlim _mediaPropertiesSemaphore = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _mediaPropertiesSemaphore = new SemaphoreSlim(1, 1); // Semaphore needed for this since the critical section it protects makes async calls
 
         private readonly object _currentSessionSourceMutex = new object();
         private readonly object _sessionSourceDisallowListMutex = new object();
@@ -711,6 +711,7 @@ namespace WindowsAudioSource
                 }
             }
 
+            // We need to use a semaphore here rather than a simple lock due to this critical section making async calls, which is disallowed under a lock
             _mediaPropertiesSemaphore.Wait();
             TrackInfoChangedEventArgs trackInfoChangedArgs = null;
             try
@@ -718,6 +719,12 @@ namespace WindowsAudioSource
                 var mediaProperties = await sender.TryGetMediaPropertiesAsync();
                 if (mediaProperties == null)
                 {
+                    // Intentionally not resetting state in this case.
+                    // Playback in browsers has shown that sometimes switching tracks will emit an intermediate MediaPropertiesChanged
+                    // event when there are no media properties available.
+                    // This is then immediately followed by another event when the media properties for the new track are available.
+                    // Everything still behaves as expected since when the session in the browser goes away we either receive
+                    // a new session or null if none are available, and everything is updated accordingly.
                     _logger.Debug("Ignoring track info changed event: Media properties object is null");
                     return;
                 }
@@ -763,6 +770,7 @@ namespace WindowsAudioSource
                     AlbumArt = albumArt
                 };
 
+                // Ensure the old album art image is disposed
                 using (var oldAlbumArt = _albumArt)
                 {
                     _albumArt = albumArt;
@@ -795,12 +803,15 @@ namespace WindowsAudioSource
 
         private void ResetTrackInfo()
         {
-            var emptyTrackInfoChangedArgs = new TrackInfoChangedEventArgs();
-            emptyTrackInfoChangedArgs.AlbumArt = null;  // Must be null to ensure we reset to the placeholder art
+            var emptyTrackInfoChangedArgs = new TrackInfoChangedEventArgs
+            {
+                AlbumArt = null  // Must be null to ensure we reset to the placeholder art
+            };
 
             _mediaPropertiesSemaphore.Wait();
             try
             {
+                // Ensure the old album art image is disposed
                 using (var oldAlbumArt = _albumArt)
                 {
                     _albumArt = null;
@@ -1050,8 +1061,10 @@ namespace WindowsAudioSource
 
         private void LogEventInvocationIfFailed<T>(EventHandler<T> eventHandler, object sender, T args)
         {
-            // Sanity check in debug builds to catch event invocations while locked
-            // Monitor.IsEntered should be sufficient since we only care that the event isn't being raised from within a locked context, which by definition only applies to the current thread
+            // Sanity check in debug builds to catch event invocations while locked.
+            // Monitor.IsEntered should be sufficient since we only care that the event isn't being raised from within a locked context,
+            // which by definition only applies to the current thread.
+            // Unfortunately it's not possible to perfom a similar check for a semaphore, since semaphores are not thread affined.
             Debug.Assert(!Monitor.IsEntered(_currentSessionMutex), "CurrentSession lock held during event invocation");
             Debug.Assert(!Monitor.IsEntered(_sessionManagerMutex), "SessionManager lock held during event invocation");
 
