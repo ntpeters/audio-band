@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows.Input;
 using AudioBand.Commands;
+using AudioBand.Extensions;
 
 namespace AudioBand.UI
 {
@@ -15,7 +16,7 @@ namespace AudioBand.UI
         /// <summary>
         /// Gets the current audioband version.
         /// </summary>
-        public string Version => GetType().Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
+        public string Version => GetType().Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().GetInformationalOrDevelopmentVersion();
 
         /// <summary>
         /// Gets the link to the project.
