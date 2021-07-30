@@ -1,7 +1,6 @@
 using AudioBand.AudioSource;
 using Moq;
 using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -249,8 +248,10 @@ namespace WindowsAudioSource.Test
             controls.SetupGet(mock => mock.IsPlaybackPositionEnabled).Returns(isPlaybackPositionEnabled);
             var playbackInfo = new Mock<IGlobalSystemMediaTransportControlsSessionPlaybackInfoWrapper>();
             playbackInfo.SetupGet(mock => mock.Controls).Returns(controls.Object);
+            var timelineProperties = CreateTimelinePropertiesMock(endTime: TimeSpan.FromMinutes(1), position: TimeSpan.FromSeconds(10));
             var session = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             session.Setup(mock => mock.GetPlaybackInfo()).Returns(playbackInfo.Object);
+            session.Setup(mock => mock.GetTimelineProperties()).Returns(timelineProperties.Object);
             var sessionManager = new Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapper>();
             if (!nullCurrentSession)
             {
@@ -258,10 +259,12 @@ namespace WindowsAudioSource.Test
             }
 
             _mockSessionManagerFactory.Setup(mock => mock.GetInstanceAsync()).ReturnsAsync(sessionManager.Object);
+
+            await _audioSource.ActivateAsync();
+
             using (var eventVerifier = AudioSourceEventInvocationVerifierFactory.CreateTrackProgressChangedVerifier(_audioSource))
             {
                 // Act
-                await _audioSource.ActivateAsync();
                 await _audioSource.SetPlaybackProgressAsync(expectedProgress);
 
                 // Assert
@@ -272,6 +275,54 @@ namespace WindowsAudioSource.Test
                 eventVerifier.Verify(
                     (actualSender, actualArgs) => _audioSource == actualSender && TimeSpan.Zero == actualArgs,
                     Times.Once().When(!nullCurrentSession && !isPlaybackPositionEnabled));
+            }
+        }
+
+        [Theory]
+        [InlineData(60, 60, false)]
+        [InlineData(60, 61, false)]
+        [InlineData(60, -1, false)]
+        [InlineData(60, 60, true)]
+        [InlineData(60, 61, true)]
+        [InlineData(60, -1, true)]
+        public async Task WindowsAudioSource_SetPlaybackProgressAsync_WithInvalidProgress_ProgressReverted(int endTimeSeconds, int newProgressSeconds, bool nullCurrentSession)
+        {
+            // Arrange
+            bool isNewProgressValid = newProgressSeconds > 0 && newProgressSeconds <= endTimeSeconds;
+            var initialProgress = TimeSpan.FromSeconds(endTimeSeconds / 2);
+            var newProgress = TimeSpan.FromSeconds(newProgressSeconds);
+            var expectedProgress = isNewProgressValid ? newProgress : initialProgress;
+            var controls = new Mock<IGlobalSystemMediaTransportControlsSessionPlaybackControlsWrapper>();
+            controls.SetupGet(mock => mock.IsPlaybackPositionEnabled).Returns(true);
+            var playbackInfo = new Mock<IGlobalSystemMediaTransportControlsSessionPlaybackInfoWrapper>();
+            playbackInfo.SetupGet(mock => mock.Controls).Returns(controls.Object);
+            var timelineProperties = CreateTimelinePropertiesMock(endTime: TimeSpan.FromSeconds(endTimeSeconds), position: initialProgress);
+            var session = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
+            session.Setup(mock => mock.GetPlaybackInfo()).Returns(playbackInfo.Object);
+            session.Setup(mock => mock.GetTimelineProperties()).Returns(timelineProperties.Object);
+            var sessionManager = new Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapper>();
+            if (!nullCurrentSession)
+            {
+                sessionManager.Setup(mock => mock.GetCurrentSession()).Returns(session.Object);
+            }
+
+            _mockSessionManagerFactory.Setup(mock => mock.GetInstanceAsync()).ReturnsAsync(sessionManager.Object);
+
+            await _audioSource.ActivateAsync();
+
+            using (var eventVerifier = AudioSourceEventInvocationVerifierFactory.CreateTrackProgressChangedVerifier(_audioSource))
+            {
+                // Act
+                await _audioSource.SetPlaybackProgressAsync(newProgress);
+
+                // Assert
+                session.Verify(mock => mock.TryChangePlaybackPositionAsync(
+                    It.Is<long>(actualProgressTicks => expectedProgress.Ticks == actualProgressTicks)),
+                    Times.Once().When(!nullCurrentSession && isNewProgressValid));
+
+                eventVerifier.Verify(
+                    (actualSender, actualProgress) => _audioSource == actualSender && expectedProgress == actualProgress,
+                    Times.Once().When(!nullCurrentSession && !isNewProgressValid));
             }
         }
 

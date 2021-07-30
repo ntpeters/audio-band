@@ -360,21 +360,49 @@ namespace WindowsAudioSource
 
         public Task SetPlaybackProgressAsync(TimeSpan newProgress)
         {
-            // Some apps (I'm looking at you Groove Music) don't support changing the playback postition, but
-            // still fire a timeline properties changed event containing the initial timeline state when the
-            // session is first initiated.
+            // Try to get state values from the current session to perform some sanity checks before actually
+            // attempting to change the position.
             bool isPlaybackPositionDisabled;
+            TimeSpan? trackEndTime;
+            TimeSpan? trackPosition;
             lock (_currentSessionMutex)
             {
                 isPlaybackPositionDisabled = _currentSession?.GetPlaybackInfo()?.Controls.IsPlaybackPositionEnabled == false;
+                var timelineProperties = _currentSession?.GetTimelineProperties();
+                trackEndTime = timelineProperties?.EndTime;
+                trackPosition = timelineProperties?.Position;
             }
 
+            // Some apps don't support changing the playback postition, so we need to handle this by preventing
+            // the progress change from the user.
+            // Technically this shouldn't be possible since we also do not set the track end time when changing
+            // changing the playback position isn't possible, but this having this safety net doesn't hurt.
             if (isPlaybackPositionDisabled)
             {
                 _logger.Warn("Ignoring set playback progress command: Current session does not support setting playback position");
 
                 // Revert UI progress change from the user
                 LogEventInvocationIfFailed(TrackProgressChanged, this, TimeSpan.Zero);
+                return Task.CompletedTask;
+            }
+
+            // The TryChangePlaybackPositionAsync method doesn't seem to prevent setting the position
+            // to invalid values (such as less than zero or greater than the track length), so we need to
+            // account for that ourselves by preventing any such progress changes (even though they
+            // shouldn't be possible).
+            if (trackEndTime.HasValue && (newProgress < TimeSpan.Zero || newProgress > trackEndTime.Value))
+            {
+                _logger.Warn($"Ignoring set playback progress command: New progress is outside the valid range for this track. NewProgress={newProgress}; TrackEndTime={(trackEndTime.HasValue ? trackEndTime.Value.ToString() : "null")}");
+
+                // If for some reason we weren't able to get the tack position we can't forcibly revert
+                // the UI change from the user, but the next TrackProgress changed event from the app
+                // should sort that out within a few seconds.
+                if (trackPosition.HasValue)
+                {
+                    // Revert UI progress change from the user back to the current position
+                    LogEventInvocationIfFailed(TrackProgressChanged, this, trackPosition.Value);
+                }
+
                 return Task.CompletedTask;
             }
 
