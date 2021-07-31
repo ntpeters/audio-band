@@ -1,6 +1,7 @@
 using Moq;
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
@@ -59,10 +60,87 @@ namespace WindowsAudioSource.Test.Helpers
         /// </summary>
         /// <param name="expression">Expression to evaluate with the invocation arguments.</param>
         /// <param name="times">Times that the event should be raised with arguments satisfying the given expression.</param>
+        /// <param name="userContext">Additional context provided by the user to include in the error message when verification fails.</param>
         /// <exception cref="AssertActualExpectedException">
         /// The event was not raised the expected number of <paramref name="times"/> with arguments satisfying the <paramref name="expression"/>.
         /// </exception>
-        public void Verify(Expression<Func<object, TEventArgs, bool>> expression, Times times)
+        public void Verify(object expectedSender, TEventArgs expectedArgs, Times times, IEqualityComparer<TEventArgs> equalityComparer, string userContext = "")
+        {
+            if (equalityComparer == null)
+            {
+                throw new ArgumentNullException(nameof(equalityComparer));
+            }
+
+            if (_invocations.Count() == 0 && times != Times.Never())
+            {
+                throw new AssertActualExpectedException(
+                    expected: times,
+                    actual: 0,
+                    "No invocations for this event.\n" +
+                    (string.IsNullOrWhiteSpace(userContext) ? string.Empty : $"Context: {userContext}") +
+                    $"Event: {EventName}\n" +
+                    $"ExpectedArgs: {expectedArgs}",
+                    "Expected Times",
+                    "Actual Times");
+            }
+
+            var expectedSenderInvocations = _invocations.Where(invocationArgs => invocationArgs.Sender == expectedSender);
+            var expectedSenderInvocationCount = expectedSenderInvocations.Count();
+            if (expectedSenderInvocationCount == 0 && times != Times.Never())
+            {
+                throw new AssertActualExpectedException(
+                    expected: times,
+                    actual: expectedSenderInvocationCount,
+                    "No event invocations from the expected sender.\n" +
+                    (string.IsNullOrWhiteSpace(userContext) ? string.Empty : $"Context: {userContext}") +
+                    $"Event: {EventName}\n" +
+                    $"ExpectedArgs: {expectedArgs}",
+                    "Expected Times",
+                    "Actual Times");
+            }
+
+            var actualArgsGroups = expectedSenderInvocations.GroupBy(invocationArgs => invocationArgs.Args);
+            var invocationCount = actualArgsGroups.Count(actualArgsGroup => equalityComparer.Equals(expectedArgs, actualArgsGroup.Key));
+            //var invocationCount = expectedSenderInvocations.Count(invocationArgs => equalityComparer.Equals(expectedArgs, invocationArgs.Args));
+            if (!times.Validate(invocationCount))
+            {
+                throw new AssertActualExpectedException(
+                    expected: times,
+                    actual: invocationCount,
+                    "No event invocation with the expected arguments was invoked the specified number of times.\n" +
+                    (string.IsNullOrWhiteSpace(userContext) ? string.Empty : $"Context: {userContext}") +
+                    $"Event: {EventName}\n" +
+                    $"ExpectedArgs: {expectedArgs}\n" +
+                    $"ActualArgs: {string.Join(", ", actualArgsGroups.Select(actualArgsGroup => $"[Args={{{actualArgsGroup.Key}}}; Count={actualArgsGroup.Count()}]"))}",
+                    "Expected Times",
+                    "Actual Times");
+            }
+        }
+
+        public void Verify(object expectedSender, TEventArgs expectedArgs, Func<Times> times, IEqualityComparer<TEventArgs> equalityComparer, string userContext = "")
+            => Verify(expectedSender, expectedArgs, times(), equalityComparer, userContext);
+
+        public void Verify(object expectedSender, TEventArgs expectedArgs, IEqualityComparer<TEventArgs> equalityComparer, string userContext = "")
+            => Verify(expectedSender, expectedArgs, Times.AtLeastOnce, equalityComparer, userContext);
+
+        public void Verify(object expectedSender, TEventArgs expectedArgs, Times times, string userContext = "")
+            => Verify(expectedSender, expectedArgs, times, EqualityComparer<TEventArgs>.Default, userContext);
+
+        public void Verify(object expectedSender, TEventArgs expectedArgs, Func<Times> times, string userContext = "") => Verify(expectedSender, expectedArgs, times(), userContext);
+
+        public void Verify(object expectedSender, TEventArgs expectedArgs, string userContext = "") => Verify(expectedSender, expectedArgs, Times.AtLeastOnce, userContext);
+
+        /// <summary>
+        /// Verifies that the event was invoked with arguments satisfying the given <paramref name="expression"/>
+        /// the specified number of <paramref name="times"/>.
+        /// </summary>
+        /// <param name="expression">Expression to evaluate with the invocation arguments.</param>
+        /// <param name="times">Times that the event should be raised with arguments satisfying the given expression.</param>
+        /// <param name="userContext">Additional context provided by the user to include in the error message when verification fails.</param>
+        /// <exception cref="AssertActualExpectedException">
+        /// The event was not raised the expected number of <paramref name="times"/> with arguments satisfying the <paramref name="expression"/>.
+        /// </exception>
+        public void Verify(Expression<Func<object, TEventArgs, bool>> expression, Times times, string userContext = "")
         {
             var invocationCount = _invocations.Count(invocationArgs => expression.Compile()(invocationArgs.Sender, invocationArgs.Args));
             if (!times.Validate(invocationCount))
@@ -71,6 +149,7 @@ namespace WindowsAudioSource.Test.Helpers
                     expected: times,
                     actual: invocationCount,
                     "No event invocation satisfying the given expression was invoked the specified number of times.\n" +
+                    (string.IsNullOrWhiteSpace(userContext) ? string.Empty : $"Context: {userContext}") +
                     $"Event: {EventName}\n" +
                     $"Expression: {ExpressionBodyToString(expression)}",
                     "Expected Times",
@@ -84,19 +163,48 @@ namespace WindowsAudioSource.Test.Helpers
         /// </summary>
         /// <param name="expression">Expression to evaluate with the invocation arguments.</param>
         /// <param name="times">Times that the event should be raised with arguments satisfying the given expression.</param>
+        /// <param name="userContext">Additional context provided by the user to include in the error message when verification fails.</param>
         /// <exception cref="AssertActualExpectedException">
         /// The event was not raised the expected number of <paramref name="times"/> with arguments satisfying the <paramref name="expression"/>.
         /// </exception>
-        public void Verify(Expression<Func<object, TEventArgs, bool>> expression, Func<Times> times) => Verify(expression, times());
+        public void Verify(Expression<Func<object, TEventArgs, bool>> expression, Func<Times> times, string userContext = "") => Verify(expression, times(), userContext);
 
         /// <summary>
         /// Verifies that the event was invoked with arguments satisfying the given <paramref name="expression"/> at least once.
         /// </summary>
         /// <param name="expression">Expression to evaluate with the invocation arguments.</param>
+        /// <param name="userContext">Additional context provided by the user to include in the error message when verification fails.</param>
         /// <exception cref="AssertActualExpectedException">
         /// The event was not raised with arguments satisfying the <paramref name="expression"/>.
         /// </exception>
-        public void Verify(Expression<Func<object, TEventArgs, bool>> expression) => Verify(expression, Times.AtLeastOnce);
+        public void Verify(Expression<Func<object, TEventArgs, bool>> expression, string userContext = "") => Verify(expression, Times.AtLeastOnce, userContext);
+
+        public void WaitAndVerify(object expectedSender, TEventArgs expectedArgs, Times times, IEqualityComparer<TEventArgs> equalityComparer, int millisecondsTimeout = 1000, string userContext = "")
+        {
+            var timeLimit = DateTime.UtcNow.AddMilliseconds(millisecondsTimeout);
+            while (DateTime.UtcNow < timeLimit &&
+                !times.Validate(_invocations.Count(invocationArgs => expectedSender == invocationArgs.Sender && equalityComparer.Equals(expectedArgs, invocationArgs.Args))))
+            {
+                _invocationEvent.WaitOne(millisecondsTimeout);
+            }
+
+            Verify(expectedSender, expectedArgs, times, equalityComparer, userContext);
+        }
+
+        public void WaitAndVerify(object expectedSender, TEventArgs expectedArgs, Func<Times> times, IEqualityComparer<TEventArgs> equalityComparer, int millisecondsTimeout = 1000, string userContext = "")
+            => WaitAndVerify(expectedSender, expectedArgs, times(), equalityComparer, millisecondsTimeout, userContext);
+
+        public void WaitAndVerify(object expectedSender, TEventArgs expectedArgs, IEqualityComparer<TEventArgs> equalityComparer, int millisecondsTimeout = 1000, string userContext = "")
+            => WaitAndVerify(expectedSender, expectedArgs, Times.AtLeastOnce, equalityComparer, millisecondsTimeout, userContext);
+
+        public void WaitAndVerify(object expectedSender, TEventArgs expectedArgs, Times times, int millisecondsTimeout = 1000, string userContext = "")
+            => WaitAndVerify(expectedSender, expectedArgs, times, EqualityComparer<TEventArgs>.Default, millisecondsTimeout, userContext);
+
+        public void WaitAndVerify(object expectedSender, TEventArgs expectedArgs, Func<Times> times, int millisecondsTimeout = 1000, string userContext = "")
+            => WaitAndVerify(expectedSender, expectedArgs, times(), millisecondsTimeout, userContext);
+
+        public void WaitAndVerify(object expectedSender, TEventArgs expectedArgs, int millisecondsTimeout = 1000, string userContext = "")
+            => WaitAndVerify(expectedSender, expectedArgs, Times.AtLeastOnce, millisecondsTimeout, userContext);
 
         /// <summary>
         /// Waits for up to the given <paramref name="millisecondsTimeout"/> to verify that the event was invoked with arguments
@@ -105,11 +213,12 @@ namespace WindowsAudioSource.Test.Helpers
         /// <param name="expression">Expression to evaluate with the invocation arguments.</param>
         /// <param name="times">Times that the event should be raised with arguments satisfying the given expression.</param>
         /// <param name="millisecondsTimeout">Number of milliseconds to wait for the event to be raised.</param>
+        /// <param name="userContext">Additional context provided by the user to include in the error message when verification fails.</param>
         /// <exception cref="AssertActualExpectedException">
         /// The event was not raised the expected number of <paramref name="times"/> with arguments satisfying the <paramref name="expression"/>
         /// within the specified <paramref name="millisecondsTimeout"/>.
         /// </exception>
-        public void WaitAndVerify(Expression<Func<object, TEventArgs, bool>> expression, Times times, int millisecondsTimeout = 5000)
+        public void WaitAndVerify(Expression<Func<object, TEventArgs, bool>> expression, Times times, int millisecondsTimeout = 1000, string userContext = "")
         {
             var timeLimit = DateTime.UtcNow.AddMilliseconds(millisecondsTimeout);
             while (DateTime.UtcNow < timeLimit &&
@@ -118,7 +227,7 @@ namespace WindowsAudioSource.Test.Helpers
                 _invocationEvent.WaitOne(millisecondsTimeout);
             }
 
-            Verify(expression, times);
+            Verify(expression, times, userContext);
         }
 
         /// <summary>
@@ -128,11 +237,12 @@ namespace WindowsAudioSource.Test.Helpers
         /// <param name="expression">Expression to evaluate with the invocation arguments.</param>
         /// <param name="times">Times that the event should be raised with arguments satisfying the given expression.</param>
         /// <param name="millisecondsTimeout">Number of milliseconds to wait for the event to be raised.</param>
+        /// <param name="userContext">Additional context provided by the user to include in the error message when verification fails.</param>
         /// <exception cref="AssertActualExpectedException">
         /// The event was not raised the expected number of <paramref name="times"/> with arguments satisfying the <paramref name="expression"/>
         /// within the specified <paramref name="millisecondsTimeout"/>.
         /// </exception>
-        public void WaitAndVerify(Expression<Func<object, TEventArgs, bool>> expression, Func<Times> times, int millisecondsTimeout = 5000) => WaitAndVerify(expression, times(), millisecondsTimeout);
+        public void WaitAndVerify(Expression<Func<object, TEventArgs, bool>> expression, Func<Times> times, int millisecondsTimeout = 1000, string userContext = "") => WaitAndVerify(expression, times(), millisecondsTimeout, userContext);
 
         /// <summary>
         /// Waits for up to the given <paramref name="millisecondsTimeout"/> to verify that the event was invoked with arguments
@@ -140,10 +250,11 @@ namespace WindowsAudioSource.Test.Helpers
         /// </summary>
         /// <param name="expression">Expression to evaluate with the invocation arguments.</param>
         /// <param name="millisecondsTimeout">Number of milliseconds to wait for the event to be raised.</param>
+        /// <param name="userContext">Additional context provided by the user to include in the error message when verification fails.</param>
         /// <exception cref="AssertActualExpectedException">
         /// The event was not raised with arguments satisfying the <paramref name="expression"/> within the specified <paramref name="millisecondsTimeout"/>.
         /// </exception>
-        public void WaitAndVerify(Expression<Func<object, TEventArgs, bool>> expression, int millisecondsTimeout = 5000) => WaitAndVerify(expression, Times.AtLeastOnce, millisecondsTimeout);
+        public void WaitAndVerify(Expression<Func<object, TEventArgs, bool>> expression, int millisecondsTimeout = 1000, string userContext = "") => WaitAndVerify(expression, Times.AtLeastOnce, millisecondsTimeout, userContext);
 
         /// <inheritdoc cref="IDisposable.Dispose"/>
         /// <param name="disposing">True if this was called from <see cref="Dispose"/>.</param>
@@ -176,18 +287,15 @@ namespace WindowsAudioSource.Test.Helpers
         /// </summary>
         /// <param name="expression">Expression to convert to a string.</param>
         /// <returns>String representation of the given expression.</returns>
-        private string ExpressionBodyToString(Expression<Func<object, TEventArgs, bool>> expression)
+        private string ExpressionBodyToString<TExpressionDelegate>(Expression<TExpressionDelegate> expression)
         {
             var body = expression.Body.ToString();
-            var senderParamName = expression.Parameters[0].Name;
-            var senderParamTypeName = expression.Parameters[0].Type.Name;
-            var argsParamName = expression.Parameters[1].Name;
-            var argsParamTypeName = expression.Parameters[1].Type.Name;
+            foreach (var parameter in expression.Parameters)
+            {
+                body = body.Replace($"{parameter.Name}.", $"{parameter.Type.Name}.");
+            }
 
-            return body.Replace(senderParamName + ".", senderParamTypeName + ".")
-                .Replace(argsParamName + ".", argsParamTypeName + ".")
-                .Replace("AndAlso", "&&")
-                .Replace("OrElse", "||");
+            return body.Replace("AndAlso", "&&").Replace("OrElse", "||");
         }
     }
 }
