@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Runtime.Serialization;
 
@@ -56,6 +56,10 @@ namespace AudioBand.AudioSource
         /// </summary>
         /// <value>The length of the track.</value>
         public TimeSpan TrackLength { get; set; }
+
+        /// <inheritdoc/>
+        public override string ToString()
+            => $"{nameof(TrackName)}='{TrackName}'; {nameof(Artist)}='{Artist}'; Has{nameof(AlbumArt)}={AlbumArt != null}; {nameof(Album)}='{Album}'; {nameof(TrackLength)}={TrackLength}";
 
         /// <inheritdoc/>
         void ISerializable.GetObjectData(SerializationInfo info, StreamingContext context)
