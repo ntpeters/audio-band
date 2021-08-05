@@ -1,7 +1,7 @@
 using AudioBand.AudioSource;
 using System;
 
-namespace WindowsAudioSource.Test.Helpers
+namespace WindowsAudioSource.Test.Helpers.Events
 {
     /// <summary>
     /// Creates instancs of <see cref="EventInvocationVerifier{TEventArgs}"/> for <see cref="IAudioSource"/> events.
