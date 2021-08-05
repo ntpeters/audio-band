@@ -20,7 +20,7 @@ namespace WindowsAudioSource.Test.Helpers
         /// <param name="getHashCodeExpression">Expression to use to get the hashcode of an object.</param>
         public LambdaEqualityComparer(Func<T, T, bool> equalsExpression, Func<T, int> getHashCodeExpression) : base()
         {
-            _equalsExpression = equalsExpression ?? ((T x, T y) => Equals(x, y));
+            _equalsExpression = equalsExpression ?? ((T x, T y) => object.Equals(x, y));
             _getHashCodeExpression = getHashCodeExpression ?? ((T value) => value.GetHashCode());
         }
 
