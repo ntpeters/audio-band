@@ -533,7 +533,7 @@ namespace WindowsAudioSource
             if (newCurrentSession != null)
             {
                 // Update everything for the new session
-                await OnPlaybackInfoChangedAsync(newCurrentSession, null);
+                await OnPlaybackInfoChangedAsync(newCurrentSession, null, updatingSession: true);
                 OnTimelinePropertiesChanged(newCurrentSession, null);
                 await OnMediaPropertiesChangedAsync(newCurrentSession, null);
 
@@ -575,19 +575,33 @@ namespace WindowsAudioSource
             lock (_currentSessionMutex)
             {
                 // Only try selecting a better session if the user has settings that restrict the current session
-                if (IsSessionAllowed(_currentSession, out disallowMessage))
+                if (_currentSession == null)
                 {
+                    // If the current session is null and any session restriction settings are enabled, then we should try searching for a better session
+                    if (AreCurrentSessionRestrictionSettingsEnabled(out var restrictionSettingsMessage))
+                    {
+                        disallowMessage = $"Current session is null settings restricting the current session are enabled: {restrictionSettingsMessage}";
+                    }
+                    else
+                    {
+                        // If no session restriction settings are enabled then the current sesion being null is entirely valid
+                        _logger.Debug("Ignoring sessions changed event: Current session is null and no settings restricting the current session are enabled");
+                        return;
+                    }
+                }
+                else if (IsSessionAllowed(_currentSession, out disallowMessage))
+                {
+                    // If the current session is not null and is not restricted based on user settings, then it's valid
                     _logger.Debug("Ignoring sessions changed event: Current session is still allowed based on user settings");
                     return;
                 }
             }
 
-            var currentSessions = sender.GetSessions();
-
             _logger.Debug($"Checking for better session based on user settings: {disallowMessage}");
 
             // Try to find another session that might be one the user wants
             // If no valid session is found, we'll just assume nothing is playing and reset everything
+            var currentSessions = sender.GetSessions();
             var newSession = GetNextBestSession(currentSessions);
             if (newSession == null)
             {
@@ -609,7 +623,7 @@ namespace WindowsAudioSource
             await OnPlaybackInfoChangedAsync(sender, args);
         }
 
-        private async Task OnPlaybackInfoChangedAsync(IGlobalSystemMediaTransportControlsSessionWrapper sender, PlaybackInfoChangedEventArgs args)
+        private async Task OnPlaybackInfoChangedAsync(IGlobalSystemMediaTransportControlsSessionWrapper sender, PlaybackInfoChangedEventArgs args, bool updatingSession = false)
         {
             if (sender == null)
             {
@@ -660,8 +674,9 @@ namespace WindowsAudioSource
                     var isNextPreviousCapable = playbackControls.IsNextEnabled || playbackControls.IsPreviousEnabled;
                     CurrentSessionCapabilities = $"Play/Pause={isPlayPauseCapable}; Next/Previous={isNextPreviousCapable}; Progress={playbackControls.IsPlaybackPositionEnabled}; Shuffle={playbackControls.IsShuffleEnabled}; Repeat={playbackControls.IsRepeatEnabled}";
 
-                    // If the playback position capability has changed, timeline and media properties are updated to include the track length and position
-                    if (TrySetIsPlaybackPositionEnabled(playbackControls.IsPlaybackPositionEnabled))
+                    // If the playback position capability has changed, timeline and media properties are updated to include the track length and position.
+                    // Skip updating them if this is during a session update, since they'll already be called anyway.
+                    if (TrySetIsPlaybackPositionEnabled(playbackControls.IsPlaybackPositionEnabled) && !updatingSession)
                     {
                         OnTimelinePropertiesChanged(sender, null);
                         await OnMediaPropertiesChangedAsync(sender, null);
@@ -999,26 +1014,34 @@ namespace WindowsAudioSource
         #region Helpers
         private IGlobalSystemMediaTransportControlsSessionWrapper GetNextBestSession(IReadOnlyList<IGlobalSystemMediaTransportControlsSessionWrapper> sessions)
         {
+            if (sessions == null || sessions.Count() == 0)
+            {
+                return null;
+            }
+
             try
             {
                 // We only care about sessions for sources that have not been disallowed by the user
                 var candidateSessions = sessions.Where(session => IsSessionAllowed(session, out _));
 
+                if (candidateSessions.Count() == 0)
+                {
+                    return null;
+                }
+
                 if (candidateSessions.Count() == 1)
                 {
                     return candidateSessions.First();
                 }
-                else
+
+                // When there is more than one session, select the one in the "most active" playback state
+                var candidateSessionsByPlaybackStatus = candidateSessions.GroupBy(session => session.GetPlaybackInfo().PlaybackStatus);
+                foreach (var playbackStatus in SupportedPlaybackStatusesInPriorityOrder)
                 {
-                    // When there is more than one session, select the one in the "most active" playback state
-                    var candidateSessionsByPlaybackStatus = candidateSessions.GroupBy(session => session.GetPlaybackInfo().PlaybackStatus);
-                    foreach (var playbackStatus in SupportedPlaybackStatusesInPriorityOrder)
+                    var candidateSession = candidateSessionsByPlaybackStatus.FirstInGroupOrDefault(playbackStatus);
+                    if (candidateSession != null)
                     {
-                        var candidateSession = candidateSessionsByPlaybackStatus.FirstInGroupOrDefault(playbackStatus);
-                        if (candidateSession != null)
-                        {
-                            return candidateSession;
-                        }
+                        return candidateSession;
                     }
                 }
             }
@@ -1028,6 +1051,30 @@ namespace WindowsAudioSource
             }
 
             return null;
+        }
+
+        private bool AreCurrentSessionRestrictionSettingsEnabled(out string message)
+        {
+            lock (_musicSessionsOnlyMutex)
+            {
+                if (_musicSessionsOnly)
+                {
+                    message = "User has enabled music sessions only.";
+                    return true;
+                }
+            }
+
+            lock (_sessionSourceDisallowListMutex)
+            {
+                if (_disallowedAppUserModelIds.Count() > 0)
+                {
+                    message = $"User has disallowed some session sources. DisallowedAppUserModelIds='{_disallowedAppUserModelIdsDisplayText}'";
+                    return true;
+                }
+            }
+
+            message = string.Empty;
+            return false;
         }
 
         private bool IsSessionAllowed(IGlobalSystemMediaTransportControlsSessionWrapper session, out string disallowMessage)
