@@ -86,7 +86,8 @@ namespace WindowsAudioSource
             {
                 IList<string> newDisallowedAppUserModelIdsValue;
                 string newDisallowedAppUserModelIdsDisplayText;
-                bool valueDidChange;
+                bool listValueDidChange = false;
+                bool displayTextDidChange = false;
                 lock (_sessionSourceDisallowListMutex)
                 {
                     if (value == _disallowedAppUserModelIdsDisplayText)
@@ -94,18 +95,31 @@ namespace WindowsAudioSource
                         return;
                     }
 
-                    _disallowedAppUserModelIds = value.Split(new char[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList();
-                    _disallowedAppUserModelIdsDisplayText = string.Join(",", _disallowedAppUserModelIds);
-                    newDisallowedAppUserModelIdsValue = _disallowedAppUserModelIds;
-                    newDisallowedAppUserModelIdsDisplayText = _disallowedAppUserModelIdsDisplayText;
-                    valueDidChange = value != _disallowedAppUserModelIdsDisplayText;
+                    // Convert into a list and remove all empty values
+                    newDisallowedAppUserModelIdsValue = value.Split(new char[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+
+                    // Combine back into a string to potentially update the settings UI with all empty values removed
+                    newDisallowedAppUserModelIdsDisplayText = string.Join(",", newDisallowedAppUserModelIdsValue);
+
+                    if (!_disallowedAppUserModelIds.SequenceEqual(newDisallowedAppUserModelIdsValue))
+                    {
+                        _disallowedAppUserModelIds = newDisallowedAppUserModelIdsValue;
+                        listValueDidChange = true;
+                    }
+
+                    _disallowedAppUserModelIdsDisplayText = newDisallowedAppUserModelIdsDisplayText;
+                    displayTextDidChange = value != newDisallowedAppUserModelIdsDisplayText;
                 }
 
-                _logger.Debug($"SessionSourceDisallowList Changed: {newDisallowedAppUserModelIdsDisplayText}");
-                OnSessionSourceDisallowListSettingChanged(newDisallowedAppUserModelIdsValue);
+                // If the disallow list changed then ensure our current session is valid
+                if (listValueDidChange)
+                {
+                    _logger.Debug($"SessionSourceDisallowList Changed: '{newDisallowedAppUserModelIdsDisplayText}'");
+                    OnSessionSourceDisallowListSettingChanged(newDisallowedAppUserModelIdsValue);
+                }
 
                 // If the raw text value of the setting changed then update the settings UI
-                if (valueDidChange)
+                if (displayTextDidChange)
                 {
                     LogEventInvocationIfFailed(SettingChanged, this, new SettingChangedEventArgs(SettingConstants.SessionSourceDisallowListName));
                 }
@@ -480,10 +494,19 @@ namespace WindowsAudioSource
                 }
             }
 
-            if (_sessionManager != null)
+            if (newSessionManager != null)
             {
-                // Get the current session from the new session manager, and update everything with it
-                await SetCurrentSessionAsync(_sessionManager.GetCurrentSession());
+                // Get the current session from the new session manager, and check if it's allowed based on user settings
+                var currentSession = newSessionManager.GetCurrentSession();
+                if (IsSessionAllowed(currentSession, out var disallowMessage))
+                {
+                    await SetCurrentSessionAsync(currentSession);
+                }
+                else
+                {
+                    _logger.Debug($"Current session from new session manager is disallowed: {disallowMessage}");
+                    await OnSessionsChangedAsync(newSessionManager, null);
+                }
             }
             else
             {
@@ -564,6 +587,11 @@ namespace WindowsAudioSource
         }
 
         private async void OnSessionsChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, SessionsChangedEventArgs args)
+        {
+            await OnSessionsChangedAsync(sender, args);
+        }
+
+        private async Task OnSessionsChangedAsync(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, SessionsChangedEventArgs args)
         {
             if (sender == null)
             {
