@@ -32,8 +32,11 @@ namespace WindowsAudioSource.Test
     // - Media properties changed => DONE
     // - Session changed => DONE
     // - Sessions changed => DONE
-    // - Music sessions only setting changed
+    // - Music sessions only setting changed => DONE
     // - Session disallow list setting changed => DONE
+    // - Current session source setting changed
+    // - Current session type setting changed
+    // - Current session capabilities setting changed
     // - Activate
     // - Deacivate
     public class WindowsAudioSourceTests
@@ -412,18 +415,595 @@ namespace WindowsAudioSource.Test
         #endregion Controls
 
         // TODO: Settings tests:
-        // - Music sessions only setting changed:
-        //      - Enabled => see OnSessionsChanged test cases
-        //      - Disabled => see OnCurrentSessionChanged test cases
-        // - Session disallow list setting changed:
-        //      - Non-empty => see OnSessionsChanged test cases
-        //          - If any empty values/whitespace exist => they're removed and SettingChanged event raised
-        //      - Empty => see OnCurrentSessionChanged test cases
-        #region Settings - Music Sessions Only
+        // - Current session source setting changed
+        // - Current session type setting changed
+        // - Current session capabilities setting changed
+        #region Settings - Current Session Source
         [Fact]
-        public void WindowsAudioSource_MusicSessionsOnly()
+        public async Task WindowsAudioSource_CurrentSessionSource_ValueUnchanged_NoAction()
         {
             Assert.False(true, "Implement Me!");
+        }
+
+        [Fact]
+        public async Task WindowsAudioSource_CurrentSessionSource_ValueChanged_EventRaised()
+        {
+            Assert.False(true, "Implement Me!");
+        }
+        #endregion Settings - Current Session Source
+
+        #region Settings - Current Session Type
+        [Fact]
+        public async Task WindowsAudioSource_CurrentSessionType_ValueUnchanged_NoAction()
+        {
+            Assert.False(true, "Implement Me!");
+        }
+
+        [Fact]
+        public async Task WindowsAudioSource_CurrentSessionType_ValueChanged_EventRaised()
+        {
+            Assert.False(true, "Implement Me!");
+        }
+        #endregion Settings - Current Session Type
+
+        #region Settings - Current Session Capabilities
+        [Fact]
+        public async Task WindowsAudioSource_CurrentSessionCapabilities_ValueUnchanged_NoAction()
+        {
+            Assert.False(true, "Implement Me!");
+        }
+
+        [Fact]
+        public async Task WindowsAudioSource_CurrentSessionCapabilities_ValueChanged_EventRaised()
+        {
+            Assert.False(true, "Implement Me!");
+        }
+        #endregion Settings - Current Session Capabilities
+
+        #region Settings - Music Sessions Only
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task WindowsAudioSource_MusicSessionsOnly_ValueUnchanged_NoAction(bool initialMusicSessionsOnlyValue)
+        {
+            _output.WriteLine(TestSetupLogHeader);
+
+            // Arrange
+            var mockInitialPlaybackControls = CreatePlaybackControlsMock(
+                isPlayEnabled: true,
+                isPauseEnabled: false,
+                isPlayPauseToggleEnabled: false,
+                isNextEnabled: false,
+                isPreviousEnabled: false,
+                isPlaybackPositionEnabled: true,
+                isShuffleEnabled: false,
+                isRepeatEnabled: false);
+
+            var initialPlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            bool initialIsPlaying = initialPlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            bool initialShuffle = true;
+            RepeatMode initialRepeatMode = RepeatMode.RepeatContext;
+            var initialPlaybackType = MediaPlaybackType.Music;
+            var mockInitialPlaybackInfo = CreatePlaybackInfoMock(
+                controls: mockInitialPlaybackControls.Object,
+                autoRepeatMode: initialRepeatMode.ToMediaPlaybackAutoRepeatMode(),
+                isShuffleActive: initialShuffle,
+                playbackStatus: initialPlaybackStatus,
+                playbackType: initialPlaybackType);
+
+            var initialTrackInfo = CreateInitialTestTrackInfo();
+            var initialPosition = TimeSpan.FromSeconds(5);
+            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialMediaProperties = CreateMediaPropertiesMock(
+                trackTitle: initialTrackInfo.TrackName,
+                albumTitle: initialTrackInfo.Album,
+                trackArtist: initialTrackInfo.Artist,
+                playbackType: initialPlaybackType,
+                thumbnailImageStreamRef: null);
+
+            var initialSessionSource = "InitialSession";
+            var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
+            mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
+            mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
+
+            var initialPlaybackInfoChanged = new PlaybackInfoChangedEventExpectations
+            {
+                IsPlaying = new IsPlayingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = initialIsPlaying
+                },
+                Shuffle = new ShuffleChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = initialShuffle
+                },
+                RepeatMode = new RepeatModeChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = initialRepeatMode
+                }
+            };
+
+            var initialTrackProgressChanged = new TrackProgressChangedEventExpectation
+            {
+                Invocations = Times.Once(),
+                Args = initialPosition
+            };
+            var initialTrackInfoChanged = new TrackInfoChangedEventExpectation
+            {
+                Invocations = Times.Once(),
+                Args = initialTrackInfo
+            };
+
+            var initialSettingsChanged = new SettingChangedEventExpectations
+            {
+                CurrentSessionSource = new CurrentSessionSourceSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = initialSessionSource
+                },
+                CurrentSessionType = new CurrentSessionTypeSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = initialPlaybackType.ToString()
+                },
+                CurrentSessionCapabilities = new CurrentSessionCapabilitiesSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = GetPlaybackCapabilitiesString(mockInitialPlaybackControls.Object)
+                }
+            };
+
+            var mockSessionManager = new Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapper>();
+            mockSessionManager.Setup(mock => mock.GetCurrentSession()).Returns(mockInitialSession.Object);
+            _mockSessionManagerFactory.Setup(mock => mock.GetInstanceAsync()).ReturnsAsync(mockSessionManager.Object);
+
+            var newPlaybackInfoChanged = new PlaybackInfoChangedEventExpectations();
+            var newTrackProgressChanged = new TrackProgressChangedEventExpectation();
+            var newTrackInfoChanged = new TrackInfoChangedEventExpectation();
+            var newSettingsChanged = new SettingChangedEventExpectations();
+
+            _audioSource.MusicSessionsOnly = initialMusicSessionsOnlyValue;
+
+            await ActivateAudioSourceAndVerifyEventsAsync(
+                initialPlaybackInfoChanged,
+                initialTrackProgressChanged,
+                initialTrackInfoChanged,
+                initialSettingsChanged);
+
+            mockSessionManager.Setup(mock => mock.GetSessions()).Returns<IReadOnlyList<IGlobalSystemMediaTransportControlsSessionWrapper>>(null);
+
+            _output.WriteLine(TestSetupLogFooter);
+
+            // Act+Assert
+            VerifyAllEvents(
+                () => _audioSource.MusicSessionsOnly = _audioSource.MusicSessionsOnly,
+                newPlaybackInfoChanged,
+                newTrackProgressChanged,
+                newTrackInfoChanged,
+                newSettingsChanged);
+        }
+
+        [Fact]
+        public async Task WindowsAudioSource_MusicSessionsOnly_Enabled_CheckForBetterSession()
+        {
+            _output.WriteLine(TestSetupLogHeader);
+
+            // Arrange
+            var mockInitialPlaybackControls = CreatePlaybackControlsMock(
+                isPlayEnabled: true,
+                isPauseEnabled: false,
+                isPlayPauseToggleEnabled: false,
+                isNextEnabled: false,
+                isPreviousEnabled: false,
+                isPlaybackPositionEnabled: true,
+                isShuffleEnabled: false,
+                isRepeatEnabled: false);
+
+            var initialPlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            bool initialIsPlaying = initialPlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            bool initialShuffle = true;
+            RepeatMode initialRepeatMode = RepeatMode.RepeatContext;
+            var initialPlaybackType = MediaPlaybackType.Video;
+            var mockInitialPlaybackInfo = CreatePlaybackInfoMock(
+                controls: mockInitialPlaybackControls.Object,
+                autoRepeatMode: initialRepeatMode.ToMediaPlaybackAutoRepeatMode(),
+                isShuffleActive: initialShuffle,
+                playbackStatus: initialPlaybackStatus,
+                playbackType: initialPlaybackType);
+
+            var initialTrackInfo = CreateInitialTestTrackInfo();
+            var initialPosition = TimeSpan.FromSeconds(5);
+            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialMediaProperties = CreateMediaPropertiesMock(
+                trackTitle: initialTrackInfo.TrackName,
+                albumTitle: initialTrackInfo.Album,
+                trackArtist: initialTrackInfo.Artist,
+                playbackType: initialPlaybackType,
+                thumbnailImageStreamRef: null);
+
+            var initialSessionSource = "InitialSession";
+            var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
+            mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
+            mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
+
+            var mockSessionManager = new Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapper>();
+            mockSessionManager.Setup(mock => mock.GetCurrentSession()).Returns(mockInitialSession.Object);
+            _mockSessionManagerFactory.Setup(mock => mock.GetInstanceAsync()).ReturnsAsync(mockSessionManager.Object);
+
+            var initialPlaybackInfoChanged = new PlaybackInfoChangedEventExpectations
+            {
+                IsPlaying = new IsPlayingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = initialIsPlaying
+                },
+                Shuffle = new ShuffleChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = initialShuffle
+                },
+                RepeatMode = new RepeatModeChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = initialRepeatMode
+                }
+            };
+
+            var initialTrackProgressChanged = new TrackProgressChangedEventExpectation
+            {
+                Invocations = Times.Once(),
+                Args = initialPosition
+            };
+            var initialTrackInfoChanged = new TrackInfoChangedEventExpectation
+            {
+                Invocations = Times.Once(),
+                Args = initialTrackInfo
+            };
+
+            var initialSettingsChanged = new SettingChangedEventExpectations
+            {
+                CurrentSessionSource = new CurrentSessionSourceSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = initialSessionSource
+                },
+                CurrentSessionType = new CurrentSessionTypeSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = initialPlaybackType.ToString()
+                },
+                CurrentSessionCapabilities = new CurrentSessionCapabilitiesSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = GetPlaybackCapabilitiesString(mockInitialPlaybackControls.Object)
+                }
+            };
+
+            var mockNewPlaybackControls = CreatePlaybackControlsMock(
+                isPlayEnabled: false,
+                isPauseEnabled: true,
+                isPlayPauseToggleEnabled: false,
+                isNextEnabled: true,
+                isPreviousEnabled: false,
+                isPlaybackPositionEnabled: true,
+                isShuffleEnabled: true,
+                isRepeatEnabled: true);
+
+            var newPlaybackType = MediaPlaybackType.Music;
+            var newRepeatMode = RepeatMode.RepeatTrack;
+            var newPlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Stopped;
+            var newIsPlaying = newPlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var newShuffle = false;
+            var mockNewPlaybackInfo = CreatePlaybackInfoMock(
+                controls: mockNewPlaybackControls.Object,
+                autoRepeatMode: newRepeatMode.ToMediaPlaybackAutoRepeatMode(),
+                isShuffleActive: newShuffle,
+                playbackStatus: newPlaybackStatus,
+                playbackType: newPlaybackType);
+
+            var newTrackInfo = CreateNewTestTrackInfo();
+            var newPosition = TimeSpan.FromSeconds(1);
+            var mockNewTimelineProperties = CreateTimelinePropertiesMock(endTime: newTrackInfo.TrackLength, position: newPosition);
+            var mockNewMediaProperties = CreateMediaPropertiesMock(
+                trackTitle: newTrackInfo.TrackName,
+                albumTitle: newTrackInfo.Album,
+                trackArtist: newTrackInfo.Artist,
+                playbackType: newPlaybackType,
+                thumbnailImageStreamRef: null);
+
+            var newSessionSource = "NewSession";
+            var mockNewSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
+            mockNewSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockNewPlaybackInfo.Object);
+            mockNewSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockNewTimelineProperties.Object);
+            mockNewSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockNewMediaProperties.Object).AsAsyncOperation());
+            mockNewSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(newSessionSource);
+
+            var newPlaybackInfoChanged = new PlaybackInfoChangedEventExpectations
+            {
+                IsPlaying = new IsPlayingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = newIsPlaying
+                },
+                Shuffle = new ShuffleChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = newShuffle
+                },
+                RepeatMode = new RepeatModeChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = newRepeatMode
+                }
+            };
+
+            var newTrackProgressChanged = new TrackProgressChangedEventExpectation
+            {
+                Invocations = Times.Once(),
+                Args = newPosition
+            };
+
+            var newTrackInfoChanged = new TrackInfoChangedEventExpectation
+            {
+                Invocations = Times.Once(),
+                Args = newTrackInfo
+            };
+
+            var newSettingsChanged = new SettingChangedEventExpectations
+            {
+                CurrentSessionSource = new CurrentSessionSourceSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = newSessionSource
+                },
+                CurrentSessionType = new CurrentSessionTypeSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = newPlaybackType.ToString()
+                },
+                CurrentSessionCapabilities = new CurrentSessionCapabilitiesSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = GetPlaybackCapabilitiesString(mockNewPlaybackControls.Object)
+                }
+            };
+
+            var sessions = new List<IGlobalSystemMediaTransportControlsSessionWrapper> { mockInitialSession.Object, mockNewSession.Object };
+            mockSessionManager.Setup(mock => mock.GetSessions()).Returns(sessions);
+
+            await ActivateAudioSourceAndVerifyEventsAsync(
+                initialPlaybackInfoChanged,
+                initialTrackProgressChanged,
+                initialTrackInfoChanged,
+                initialSettingsChanged);
+
+            _output.WriteLine(TestSetupLogFooter);
+
+            // Act+Assert
+            VerifyAllEvents(
+                () => _audioSource.MusicSessionsOnly = true,
+                newPlaybackInfoChanged,
+                newTrackProgressChanged,
+                newTrackInfoChanged,
+                newSettingsChanged);
+        }
+
+        [Fact]
+        public async Task WindowsAudioSource_MusicSessionsOnly_Disabled_SetCurrentSession()
+        {
+            _output.WriteLine(TestSetupLogHeader);
+
+            // Arrange
+            var mockInitialPlaybackControls = CreatePlaybackControlsMock(
+                isPlayEnabled: true,
+                isPauseEnabled: false,
+                isPlayPauseToggleEnabled: false,
+                isNextEnabled: false,
+                isPreviousEnabled: false,
+                isPlaybackPositionEnabled: true,
+                isShuffleEnabled: false,
+                isRepeatEnabled: false);
+
+            var initialPlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            bool initialIsPlaying = initialPlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            bool initialShuffle = true;
+            RepeatMode initialRepeatMode = RepeatMode.RepeatContext;
+            var initialPlaybackType = MediaPlaybackType.Music;
+            var mockInitialPlaybackInfo = CreatePlaybackInfoMock(
+                controls: mockInitialPlaybackControls.Object,
+                autoRepeatMode: initialRepeatMode.ToMediaPlaybackAutoRepeatMode(),
+                isShuffleActive: initialShuffle,
+                playbackStatus: initialPlaybackStatus,
+                playbackType: initialPlaybackType);
+
+            var initialTrackInfo = CreateInitialTestTrackInfo();
+            var initialPosition = TimeSpan.FromSeconds(5);
+            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialMediaProperties = CreateMediaPropertiesMock(
+                trackTitle: initialTrackInfo.TrackName,
+                albumTitle: initialTrackInfo.Album,
+                trackArtist: initialTrackInfo.Artist,
+                playbackType: initialPlaybackType,
+                thumbnailImageStreamRef: null);
+
+            var initialSessionSource = "InitialSession";
+            var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
+            mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
+            mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
+
+            var initialPlaybackInfoChanged = new PlaybackInfoChangedEventExpectations
+            {
+                IsPlaying = new IsPlayingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = initialIsPlaying
+                },
+                Shuffle = new ShuffleChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = initialShuffle
+                },
+                RepeatMode = new RepeatModeChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = initialRepeatMode
+                }
+            };
+
+            var initialTrackProgressChanged = new TrackProgressChangedEventExpectation
+            {
+                Invocations = Times.Once(),
+                Args = initialPosition
+            };
+            var initialTrackInfoChanged = new TrackInfoChangedEventExpectation
+            {
+                Invocations = Times.Once(),
+                Args = initialTrackInfo
+            };
+
+            var initialSettingsChanged = new SettingChangedEventExpectations
+            {
+                CurrentSessionSource = new CurrentSessionSourceSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = initialSessionSource
+                },
+                CurrentSessionType = new CurrentSessionTypeSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = initialPlaybackType.ToString()
+                },
+                CurrentSessionCapabilities = new CurrentSessionCapabilitiesSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = GetPlaybackCapabilitiesString(mockInitialPlaybackControls.Object)
+                }
+            };
+
+            var mockNewPlaybackControls = CreatePlaybackControlsMock(
+                isPlayEnabled: false,
+                isPauseEnabled: true,
+                isPlayPauseToggleEnabled: false,
+                isNextEnabled: true,
+                isPreviousEnabled: false,
+                isPlaybackPositionEnabled: true,
+                isShuffleEnabled: true,
+                isRepeatEnabled: true);
+
+            var newPlaybackType = MediaPlaybackType.Video;
+            var newRepeatMode = RepeatMode.RepeatTrack;
+            var newPlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Stopped;
+            var newIsPlaying = newPlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var newShuffle = false;
+            var mockNewPlaybackInfo = CreatePlaybackInfoMock(
+                controls: mockNewPlaybackControls.Object,
+                autoRepeatMode: newRepeatMode.ToMediaPlaybackAutoRepeatMode(),
+                isShuffleActive: newShuffle,
+                playbackStatus: newPlaybackStatus,
+                playbackType: newPlaybackType);
+
+            var newTrackInfo = CreateNewTestTrackInfo();
+            var newPosition = TimeSpan.FromSeconds(1);
+            var mockNewTimelineProperties = CreateTimelinePropertiesMock(endTime: newTrackInfo.TrackLength, position: newPosition);
+            var mockNewMediaProperties = CreateMediaPropertiesMock(
+                trackTitle: newTrackInfo.TrackName,
+                albumTitle: newTrackInfo.Album,
+                trackArtist: newTrackInfo.Artist,
+                playbackType: newPlaybackType,
+                thumbnailImageStreamRef: null);
+
+            var newSessionSource = "NewSession";
+            var mockNewSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
+            mockNewSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockNewPlaybackInfo.Object);
+            mockNewSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockNewTimelineProperties.Object);
+            mockNewSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockNewMediaProperties.Object).AsAsyncOperation());
+            mockNewSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(newSessionSource);
+
+            var newPlaybackInfoChanged = new PlaybackInfoChangedEventExpectations
+            {
+                IsPlaying = new IsPlayingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = newIsPlaying
+                },
+                Shuffle = new ShuffleChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = newShuffle
+                },
+                RepeatMode = new RepeatModeChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Args = newRepeatMode
+                }
+            };
+
+            var newTrackProgressChanged = new TrackProgressChangedEventExpectation
+            {
+                Invocations = Times.Once(),
+                Args = newPosition
+            };
+
+            var newTrackInfoChanged = new TrackInfoChangedEventExpectation
+            {
+                Invocations = Times.Once(),
+                Args = newTrackInfo
+            };
+
+            var newSettingsChanged = new SettingChangedEventExpectations
+            {
+                CurrentSessionSource = new CurrentSessionSourceSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = newSessionSource
+                },
+                CurrentSessionType = new CurrentSessionTypeSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = newPlaybackType.ToString()
+                },
+                CurrentSessionCapabilities = new CurrentSessionCapabilitiesSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = GetPlaybackCapabilitiesString(mockNewPlaybackControls.Object)
+                }
+            };
+
+            // Set the 'new' session as the current session, since it'll be disallowed by the setting making the
+            // 'initial' session still be the actual initial session upon activation
+            var mockSessionManager = new Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapper>();
+            mockSessionManager.Setup(mock => mock.GetCurrentSession()).Returns(mockNewSession.Object);
+            _mockSessionManagerFactory.Setup(mock => mock.GetInstanceAsync()).ReturnsAsync(mockSessionManager.Object);
+
+            var sessions = new List<IGlobalSystemMediaTransportControlsSessionWrapper> { mockInitialSession.Object, mockNewSession.Object };
+            mockSessionManager.Setup(mock => mock.GetSessions()).Returns(sessions);
+
+            // Disallow the 'new' (non-music) session, since we've set that as the current session to start
+            _audioSource.MusicSessionsOnly = true;
+
+            await ActivateAudioSourceAndVerifyEventsAsync(
+                initialPlaybackInfoChanged,
+                initialTrackProgressChanged,
+                initialTrackInfoChanged,
+                initialSettingsChanged);
+
+            _output.WriteLine(TestSetupLogFooter);
+
+            // Act+Assert
+            VerifyAllEvents(
+                () => _audioSource.MusicSessionsOnly = false,
+                newPlaybackInfoChanged,
+                newTrackProgressChanged,
+                newTrackInfoChanged,
+                newSettingsChanged);
         }
         #endregion Settings - Music Sessions Only
 
