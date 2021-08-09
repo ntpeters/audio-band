@@ -477,6 +477,12 @@ namespace WindowsAudioSource
         {
             lock (_sessionManagerMutex)
             {
+                if (Equals(newSessionManager, _sessionManager))
+                {
+                    _logger.Debug($"Ignoring new session manager: New session manager is already the current session manager. (IsNull={newSessionManager == null})");
+                    return;
+                }
+
                 // Unregister event handlers from the old session manager
                 if (_sessionManager != null)
                 {
@@ -528,7 +534,7 @@ namespace WindowsAudioSource
             {
                 if (Equals(newCurrentSession, _currentSession))
                 {
-                    _logger.Debug("Ignoring current session changed event: New session is already the current session");
+                    _logger.Debug($"Ignoring current session changed event: New session is already the current session. (IsNull={newCurrentSession == null})");
                     return;
                 }
 
