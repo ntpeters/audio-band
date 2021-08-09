@@ -34,9 +34,9 @@ namespace WindowsAudioSource.Test
     // - Sessions changed => DONE
     // - Music sessions only setting changed => DONE
     // - Session disallow list setting changed => DONE
-    // - Current session source setting changed
-    // - Current session type setting changed
-    // - Current session capabilities setting changed
+    // - Current session source setting changed => DONE
+    // - Current session type setting changed => DONE
+    // - Current session capabilities setting changed => DONE
     // - Activate
     // - Deacivate
     public class WindowsAudioSourceTests
@@ -414,53 +414,175 @@ namespace WindowsAudioSource.Test
         }
         #endregion Controls
 
-        // TODO: Settings tests:
-        // - Current session source setting changed
-        // - Current session type setting changed
-        // - Current session capabilities setting changed
         #region Settings - Current Session Source
         [Fact]
-        public async Task WindowsAudioSource_CurrentSessionSource_ValueUnchanged_NoAction()
+        public void WindowsAudioSource_CurrentSessionSource_HasCorrectDefaultValue()
         {
-            Assert.False(true, "Implement Me!");
+            Assert.Equal(string.Empty, _audioSource.CurrentSessionSource);
         }
 
         [Fact]
-        public async Task WindowsAudioSource_CurrentSessionSource_ValueChanged_EventRaised()
+        public void WindowsAudioSource_CurrentSessionSource_ValueUnchanged_NoAction()
         {
-            Assert.False(true, "Implement Me!");
+            var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
+            var trackProgressChangedExpectation = new TrackProgressChangedEventExpectation();
+            var trackInfoChangedExpectation = new TrackInfoChangedEventExpectation();
+            var settingsChangedExpectation = new SettingChangedEventExpectations();
+
+            _audioSource.CurrentSessionSource = "TestSource";
+            VerifyAllEvents(() =>
+            {
+                _audioSource.CurrentSessionSource = _audioSource.CurrentSessionSource;
+            },
+            playbackInfoChangedExpectation,
+            trackProgressChangedExpectation,
+            trackInfoChangedExpectation,
+            settingsChangedExpectation);
+        }
+
+        [Fact]
+        public void WindowsAudioSource_CurrentSessionSource_ValueChanged_EventRaised()
+        {
+            var newSource = "YetAnotherSource";
+            var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
+            var trackProgressChangedExpectation = new TrackProgressChangedEventExpectation();
+            var trackInfoChangedExpectation = new TrackInfoChangedEventExpectation();
+            var settingsChangedExpectation = new SettingChangedEventExpectations
+            {
+                CurrentSessionSource = new CurrentSessionSourceSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = newSource
+                }
+            };
+
+            _audioSource.CurrentSessionSource = "TestSource";
+            VerifyAllEvents(() =>
+            {
+                _audioSource.CurrentSessionSource = newSource;
+            },
+            playbackInfoChangedExpectation,
+            trackProgressChangedExpectation,
+            trackInfoChangedExpectation,
+            settingsChangedExpectation);
         }
         #endregion Settings - Current Session Source
 
         #region Settings - Current Session Type
         [Fact]
-        public async Task WindowsAudioSource_CurrentSessionType_ValueUnchanged_NoAction()
+        public void WindowsAudioSource_CurrentSessionType_HasCorrectDefaultValue()
         {
-            Assert.False(true, "Implement Me!");
+            Assert.Equal(string.Empty, _audioSource.CurrentSessionType);
         }
 
         [Fact]
-        public async Task WindowsAudioSource_CurrentSessionType_ValueChanged_EventRaised()
+        public void WindowsAudioSource_CurrentSessionType_ValueUnchanged_NoAction()
         {
-            Assert.False(true, "Implement Me!");
+            var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
+            var trackProgressChangedExpectation = new TrackProgressChangedEventExpectation();
+            var trackInfoChangedExpectation = new TrackInfoChangedEventExpectation();
+            var settingsChangedExpectation = new SettingChangedEventExpectations();
+
+            _audioSource.CurrentSessionType = "Music";
+            VerifyAllEvents(() =>
+            {
+                _audioSource.CurrentSessionType = _audioSource.CurrentSessionType;
+            },
+            playbackInfoChangedExpectation,
+            trackProgressChangedExpectation,
+            trackInfoChangedExpectation,
+            settingsChangedExpectation);
+        }
+
+        [Fact]
+        public void WindowsAudioSource_CurrentSessionType_ValueChanged_EventRaised()
+        {
+            var newType = "MoreMusic";
+            var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
+            var trackProgressChangedExpectation = new TrackProgressChangedEventExpectation();
+            var trackInfoChangedExpectation = new TrackInfoChangedEventExpectation();
+            var settingsChangedExpectation = new SettingChangedEventExpectations
+            {
+                CurrentSessionType = new CurrentSessionTypeSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = newType
+                }
+            };
+
+            _audioSource.CurrentSessionType = "Music";
+            VerifyAllEvents(() =>
+            {
+                _audioSource.CurrentSessionType = newType;
+            },
+            playbackInfoChangedExpectation,
+            trackProgressChangedExpectation,
+            trackInfoChangedExpectation,
+            settingsChangedExpectation);
         }
         #endregion Settings - Current Session Type
 
         #region Settings - Current Session Capabilities
         [Fact]
-        public async Task WindowsAudioSource_CurrentSessionCapabilities_ValueUnchanged_NoAction()
+        public void WindowsAudioSource_CurrentSessionCapabilities_HasCorrectDefaultValue()
         {
-            Assert.False(true, "Implement Me!");
+            Assert.Equal(string.Empty, _audioSource.CurrentSessionCapabilities);
         }
 
         [Fact]
-        public async Task WindowsAudioSource_CurrentSessionCapabilities_ValueChanged_EventRaised()
+        public void WindowsAudioSource_CurrentSessionCapabilities_ValueUnchanged_NoAction()
         {
-            Assert.False(true, "Implement Me!");
+            var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
+            var trackProgressChangedExpectation = new TrackProgressChangedEventExpectation();
+            var trackInfoChangedExpectation = new TrackInfoChangedEventExpectation();
+            var settingsChangedExpectation = new SettingChangedEventExpectations();
+
+            _audioSource.CurrentSessionCapabilities = "SomewhatCapable";
+            VerifyAllEvents(() =>
+            {
+                _audioSource.CurrentSessionCapabilities = _audioSource.CurrentSessionCapabilities;
+            },
+            playbackInfoChangedExpectation,
+            trackProgressChangedExpectation,
+            trackInfoChangedExpectation,
+            settingsChangedExpectation);
+        }
+
+        [Fact]
+        public void WindowsAudioSource_CurrentSessionCapabilities_ValueChanged_EventRaised()
+        {
+            var newCapabilities = "QuiteCapable";
+            var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
+            var trackProgressChangedExpectation = new TrackProgressChangedEventExpectation();
+            var trackInfoChangedExpectation = new TrackInfoChangedEventExpectation();
+            var settingsChangedExpectation = new SettingChangedEventExpectations
+            {
+                CurrentSessionCapabilities = new CurrentSessionCapabilitiesSettingChangedEventExpectation
+                {
+                    Invocations = Times.Once(),
+                    Value = newCapabilities
+                }
+            };
+
+            _audioSource.CurrentSessionCapabilities = "SomewhatCapable";
+            VerifyAllEvents(() =>
+            {
+                _audioSource.CurrentSessionCapabilities = newCapabilities;
+            },
+            playbackInfoChangedExpectation,
+            trackProgressChangedExpectation,
+            trackInfoChangedExpectation,
+            settingsChangedExpectation);
         }
         #endregion Settings - Current Session Capabilities
 
         #region Settings - Music Sessions Only
+        [Fact]
+        public void WindowsAudioSource_MusicSessionsOnly_HasCorrectDefaultValue()
+        {
+            Assert.False(_audioSource.MusicSessionsOnly);
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
@@ -1008,6 +1130,12 @@ namespace WindowsAudioSource.Test
         #endregion Settings - Music Sessions Only
 
         #region Settings - Session Source Disallow List
+        [Fact]
+        public void WindowsAudioSource_SessionSourceDisallowList_HasCorrectDefaultValue()
+        {
+            Assert.Empty(_audioSource.SessionSourceDisallowList);
+        }
+
         [Fact]
         public async Task WindowsAudioSource_SessionSourceDisallowList_ValueUnchanged_NoAction()
         {
