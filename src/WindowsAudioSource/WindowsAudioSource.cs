@@ -40,6 +40,36 @@ namespace WindowsAudioSource
         // NOTE: It appears that the settings in the UI are placed in lexical order based on the property names. 
         // AudioSourceSetting.Priority has no part in the setting display order, only the order in which
         // simultaneous setting changes are applied.
+
+        [AudioSourceSetting(SettingConstants.CurrentSessionCapabilitiesName,
+            Description = SettingConstants.CurrentSessionCapabilitiesDescription,
+            Options = SettingOptions.ReadOnly)]
+        public string CurrentSessionCapabilities
+        {
+            get
+            {
+                lock (_currentSessionCapabilitiesMutex)
+                {
+                    return _currentSourceCapabilities;
+                }
+            }
+
+            set
+            {
+                lock (_currentSessionCapabilitiesMutex)
+                {
+                    if (value == _currentSourceCapabilities)
+                    {
+                        return;
+                    }
+
+                    _currentSourceCapabilities = value;
+                }
+
+                LogEventInvocationIfFailed(SettingChanged, this, new SettingChangedEventArgs(SettingConstants.CurrentSessionCapabilitiesName));
+            }
+        }
+
         [AudioSourceSetting(SettingConstants.CurrentSessionSourceName,
             Description = SettingConstants.CurrentSessionSourceDescription,
             Options = SettingOptions.ReadOnly)]
@@ -66,63 +96,6 @@ namespace WindowsAudioSource
                 }
 
                 LogEventInvocationIfFailed(SettingChanged, this, new SettingChangedEventArgs(SettingConstants.CurrentSessionSourceName));
-            }
-        }
-
-        [AudioSourceSetting(SettingConstants.SessionSourceDisallowListName,
-            Description = SettingConstants.SessionSourceDisallowListDescription,
-            Priority = 10)]
-        public string SessionSourceDisallowList
-        {
-            get
-            {
-                lock (_sessionSourceDisallowListMutex)
-                {
-                    return _disallowedAppUserModelIdsDisplayText;
-                }
-            }
-
-            set
-            {
-                IList<string> newDisallowedAppUserModelIdsValue;
-                string newDisallowedAppUserModelIdsDisplayText;
-                bool listValueDidChange = false;
-                bool displayTextDidChange = false;
-                lock (_sessionSourceDisallowListMutex)
-                {
-                    if (value == _disallowedAppUserModelIdsDisplayText)
-                    {
-                        return;
-                    }
-
-                    // Convert into a list and remove all empty values
-                    newDisallowedAppUserModelIdsValue = value.Split(new char[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList();
-
-                    // Combine back into a string to potentially update the settings UI with all empty values removed
-                    newDisallowedAppUserModelIdsDisplayText = string.Join(",", newDisallowedAppUserModelIdsValue);
-
-                    if (!_disallowedAppUserModelIds.SequenceEqual(newDisallowedAppUserModelIdsValue))
-                    {
-                        _disallowedAppUserModelIds = newDisallowedAppUserModelIdsValue;
-                        listValueDidChange = true;
-                    }
-
-                    _disallowedAppUserModelIdsDisplayText = newDisallowedAppUserModelIdsDisplayText;
-                    displayTextDidChange = value != newDisallowedAppUserModelIdsDisplayText;
-                }
-
-                // If the disallow list changed then ensure our current session is valid
-                if (listValueDidChange)
-                {
-                    _logger.Debug($"SessionSourceDisallowList Changed: '{newDisallowedAppUserModelIdsDisplayText}'");
-                    OnSessionSourceDisallowListSettingChanged(newDisallowedAppUserModelIdsValue);
-                }
-
-                // If the raw text value of the setting changed then update the settings UI
-                if (displayTextDidChange)
-                {
-                    LogEventInvocationIfFailed(SettingChanged, this, new SettingChangedEventArgs(SettingConstants.SessionSourceDisallowListName));
-                }
             }
         }
 
@@ -187,32 +160,60 @@ namespace WindowsAudioSource
             }
         }
 
-        [AudioSourceSetting(SettingConstants.CurrentSessionCapabilitiesName,
-            Description = SettingConstants.CurrentSessionCapabilitiesDescription,
-            Options = SettingOptions.ReadOnly)]
-        public string CurrentSessionCapabilities
+        [AudioSourceSetting(SettingConstants.SessionSourceDisallowListName,
+            Description = SettingConstants.SessionSourceDisallowListDescription,
+            Priority = 10)]
+        public string SessionSourceDisallowList
         {
             get
             {
-                lock (_currentSessionCapabilitiesMutex)
+                lock (_sessionSourceDisallowListMutex)
                 {
-                    return _currentSourceCapabilities;
+                    return _disallowedAppUserModelIdsDisplayText;
                 }
             }
 
             set
             {
-                lock (_currentSessionCapabilitiesMutex)
+                IList<string> newDisallowedAppUserModelIdsValue;
+                string newDisallowedAppUserModelIdsDisplayText;
+                bool listValueDidChange = false;
+                bool displayTextDidChange = false;
+                lock (_sessionSourceDisallowListMutex)
                 {
-                    if (value == _currentSourceCapabilities)
+                    if (value == _disallowedAppUserModelIdsDisplayText)
                     {
                         return;
                     }
 
-                    _currentSourceCapabilities = value;
+                    // Convert into a list and remove all empty values
+                    newDisallowedAppUserModelIdsValue = value.Split(new char[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+
+                    // Combine back into a string to potentially update the settings UI with all empty values removed
+                    newDisallowedAppUserModelIdsDisplayText = string.Join(",", newDisallowedAppUserModelIdsValue);
+
+                    if (!_disallowedAppUserModelIds.SequenceEqual(newDisallowedAppUserModelIdsValue))
+                    {
+                        _disallowedAppUserModelIds = newDisallowedAppUserModelIdsValue;
+                        listValueDidChange = true;
+                    }
+
+                    _disallowedAppUserModelIdsDisplayText = newDisallowedAppUserModelIdsDisplayText;
+                    displayTextDidChange = value != newDisallowedAppUserModelIdsDisplayText;
                 }
 
-                LogEventInvocationIfFailed(SettingChanged, this, new SettingChangedEventArgs(SettingConstants.CurrentSessionCapabilitiesName));
+                // If the disallow list changed then ensure our current session is valid
+                if (listValueDidChange)
+                {
+                    _logger.Debug($"SessionSourceDisallowList Changed: '{newDisallowedAppUserModelIdsDisplayText}'");
+                    OnSessionSourceDisallowListSettingChanged(newDisallowedAppUserModelIdsValue);
+                }
+
+                // If the raw text value of the setting changed then update the settings UI
+                if (displayTextDidChange)
+                {
+                    LogEventInvocationIfFailed(SettingChanged, this, new SettingChangedEventArgs(SettingConstants.SessionSourceDisallowListName));
+                }
             }
         }
         #endregion Settings
