@@ -6450,13 +6450,12 @@ namespace WindowsAudioSource.Test
         /// <returns>Test track info changed event args.</returns>
         public static TrackInfoChangedEventArgs CreateNewTestTrackInfo()
         {
-            // TODO: Fix this
             return new TrackInfoChangedEventArgs
             {
-                TrackName = "This is a test",
-                Album = "Audio Band's Greatest Hits",
-                Artist = "Audio Band",
-                TrackLength = TimeSpan.FromMinutes(1),
+                TrackName = "Developers! Developers! Developers!",
+                Album = "Now Playing",
+                Artist = "Windows Audio Source",
+                TrackLength = TimeSpan.FromMinutes(2),
                 AlbumArt = null
             };
         }
