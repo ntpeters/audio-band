@@ -246,7 +246,14 @@ namespace WindowsAudioSource.Wrappers
             lock (_sessionMutex)
             {
                 // Get a task representing the operation fetching the current media properties
-                var mediaPropertiesTask = _session.TryGetMediaPropertiesAsync().AsTask(); // Convert to a task so that we can use a continuation
+                var mediaPropertiesOperation = _session.TryGetMediaPropertiesAsync(); 
+                if (mediaPropertiesOperation == null)
+                {
+                    return Task.FromResult<IGlobalSystemMediaTransportControlsSessionMediaPropertiesWrapper>(null).AsAsyncOperation();
+                }
+
+                // Convert to a task so that we can use a continuation
+                var mediaPropertiesTask = mediaPropertiesOperation.AsTask();
 
                 // Continue the task to automatically wrap its result upon completion
                 return mediaPropertiesTask.ContinueWith<IGlobalSystemMediaTransportControlsSessionMediaPropertiesWrapper>((completedMediaPropertiesTask) =>
