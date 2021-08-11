@@ -60,12 +60,14 @@ namespace WindowsAudioSource.Test
 
         #region Creation
         [Fact]
+        [Trait("Creation", "Construct")]
         public void WindowsAudioSource_Create()
         {
             Assert.NotNull(new WindowsAudioSource());
         }
 
         [Fact]
+        [Trait("Creation", "Construct")]
         public void WindowsAudioSource_CreateWithDependencies()
         {
             // Use separate mocks here with no setup, since we expect the constructor not to call any methods on them
@@ -78,6 +80,7 @@ namespace WindowsAudioSource.Test
 
         #region Name Property
         [Theory]
+        [Trait("Properties", "Name")]
         [InlineData(true, "Windows")]
         [InlineData(false, "Windows (Not Supported)")]
         public void WindowsAudioSource_GetName(bool isApiContractPresent, string expectedName)
@@ -96,6 +99,7 @@ namespace WindowsAudioSource.Test
 
         #region ActivateAsync
         [Fact]
+        [Trait("Activation", "Activate")]
         public async Task WindowsAudioSource_ActivateAsync_WithValidApiVersionAndSessionManager_AllEventsRaised()
         {
             var mockInitialPlaybackControls = CreatePlaybackControlsMock(
@@ -201,6 +205,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Activation", "Activate")]
         public async Task WindowsAudioSource_ActivateAsync_WithUnsupportedApiContract_NoAction()
         {
             var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
@@ -221,6 +226,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Activation", "Activate")]
         public async Task WindowsAudioSource_ActivateAsync_WithNullSessionManager_NoAction()
         {
             var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
@@ -241,6 +247,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Activation", "Activate")]
         public async Task WindowsAudioSource_ActivateAsync_SecondActivationWithSameSessionManager_NoAction()
         {
             var mockInitialPlaybackControls = CreatePlaybackControlsMock(
@@ -364,6 +371,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Activation", "Activate")]
         public async Task WindowsAudioSource_ActivateAsync_SecondActivationWithDifferentSessionManager_AllEventsRaised()
         {
             var mockInitialPlaybackControls = CreatePlaybackControlsMock(
@@ -586,6 +594,7 @@ namespace WindowsAudioSource.Test
 
         #region DeactivateAsync
         [Fact]
+        [Trait("Activation", "Deactivate")]
         public async Task WindowsAudioSource_DeactivateAsyncBeforeActivateAsync_NoAction()
         {
             var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
@@ -601,6 +610,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Activation", "Deactivate")]
         public async Task WindowsAudioSource_DeactivateAsyncAfterActivateAsync_AllEventsRaised()
         {
             var mockInitialPlaybackControls = CreatePlaybackControlsMock(
@@ -766,6 +776,7 @@ namespace WindowsAudioSource.Test
 
         #region Controls
         [Theory]
+        [Trait("Controls", "Play")]
         [InlineData(true)]
         [InlineData(false)]
         public async Task WindowsAudioSource_PlayTrackAsync(bool nullCurrentSession)
@@ -785,6 +796,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Controls", "Pause")]
         [InlineData(true)]
         [InlineData(false)]
         public async Task WindowsAudioSource_PauseTrackAsync(bool nullCurrentSession)
@@ -804,6 +816,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Controls", "Next")]
         [InlineData(true)]
         [InlineData(false)]
         public async Task WindowsAudioSource_NextTrackAsync(bool nullCurrentSession)
@@ -823,6 +836,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Controls", "Previous")]
         [InlineData(true)]
         [InlineData(false)]
         public async Task WindowsAudioSource_PreviousTrackAsync(bool nullCurrentSession)
@@ -842,6 +856,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Controls", "Progress")]
         [InlineData(true, true)]
         [InlineData(false, true)]
         [InlineData(true, false)]
@@ -885,6 +900,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Controls", "Progress")]
         [InlineData(60, 60, false)]
         [InlineData(60, 61, false)]
         [InlineData(60, -1, false)]
@@ -933,6 +949,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Controls", "Repeat")]
         [InlineData(true, RepeatMode.Off, MediaPlaybackAutoRepeatMode.None)]
         [InlineData(false, RepeatMode.Off, MediaPlaybackAutoRepeatMode.None)]
         [InlineData(true, RepeatMode.RepeatContext, MediaPlaybackAutoRepeatMode.List)]
@@ -959,6 +976,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Controls", "Shuffle")]
         [InlineData(true, true)]
         [InlineData(false, true)]
         [InlineData(true, false)]
@@ -982,6 +1000,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Controls", "Volume")]
         [InlineData(true)]
         [InlineData(false)]
         public async Task WindowsAudioSource_SetVolumeAsync(bool nullCurrentSession)
@@ -1001,12 +1020,14 @@ namespace WindowsAudioSource.Test
 
         #region Settings - Current Session Source
         [Fact]
+        [Trait("Settings", "CurrentSessionSource")]
         public void WindowsAudioSource_CurrentSessionSource_HasCorrectDefaultValue()
         {
             Assert.Equal(string.Empty, _audioSource.CurrentSessionSource);
         }
 
         [Fact]
+        [Trait("Settings", "CurrentSessionSource")]
         public void WindowsAudioSource_CurrentSessionSource_ValueUnchanged_NoAction()
         {
             var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
@@ -1026,6 +1047,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Settings", "CurrentSessionSource")]
         public void WindowsAudioSource_CurrentSessionSource_ValueChanged_EventRaised()
         {
             var newSource = "YetAnotherSource";
@@ -1055,12 +1077,14 @@ namespace WindowsAudioSource.Test
 
         #region Settings - Current Session Type
         [Fact]
+        [Trait("Settings", "CurrentSessionType")]
         public void WindowsAudioSource_CurrentSessionType_HasCorrectDefaultValue()
         {
             Assert.Equal(string.Empty, _audioSource.CurrentSessionType);
         }
 
         [Fact]
+        [Trait("Settings", "CurrentSessionType")]
         public void WindowsAudioSource_CurrentSessionType_ValueUnchanged_NoAction()
         {
             var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
@@ -1080,6 +1104,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Settings", "CurrentSessionType")]
         public void WindowsAudioSource_CurrentSessionType_ValueChanged_EventRaised()
         {
             var newType = "MoreMusic";
@@ -1109,12 +1134,14 @@ namespace WindowsAudioSource.Test
 
         #region Settings - Current Session Capabilities
         [Fact]
+        [Trait("Settings", "CurrentSessionCapabilities")]
         public void WindowsAudioSource_CurrentSessionCapabilities_HasCorrectDefaultValue()
         {
             Assert.Equal(string.Empty, _audioSource.CurrentSessionCapabilities);
         }
 
         [Fact]
+        [Trait("Settings", "CurrentSessionCapabilities")]
         public void WindowsAudioSource_CurrentSessionCapabilities_ValueUnchanged_NoAction()
         {
             var playbackInfoChangedExpectation = new PlaybackInfoChangedEventExpectations();
@@ -1134,6 +1161,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Settings", "CurrentSessionCapabilities")]
         public void WindowsAudioSource_CurrentSessionCapabilities_ValueChanged_EventRaised()
         {
             var newCapabilities = "QuiteCapable";
@@ -1163,12 +1191,14 @@ namespace WindowsAudioSource.Test
 
         #region Settings - Music Sessions Only
         [Fact]
+        [Trait("Settings", "MusicSessionsOnly")]
         public void WindowsAudioSource_MusicSessionsOnly_HasCorrectDefaultValue()
         {
             Assert.False(_audioSource.MusicSessionsOnly);
         }
 
         [Theory]
+        [Trait("Settings", "MusicSessionsOnly")]
         [InlineData(true)]
         [InlineData(false)]
         public async Task WindowsAudioSource_MusicSessionsOnly_ValueUnchanged_NoAction(bool initialMusicSessionsOnlyValue)
@@ -1297,6 +1327,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Settings", "MusicSessionsOnly")]
         public async Task WindowsAudioSource_MusicSessionsOnly_Enabled_CheckForBetterSession()
         {
             // Arrange
@@ -1508,6 +1539,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Settings", "MusicSessionsOnly")]
         public async Task WindowsAudioSource_MusicSessionsOnly_Disabled_SetCurrentSession()
         {
             // Arrange
@@ -1726,12 +1758,14 @@ namespace WindowsAudioSource.Test
 
         #region Settings - Session Source Disallow List
         [Fact]
+        [Trait("Settings", "SessionSourceDisallowList")]
         public void WindowsAudioSource_SessionSourceDisallowList_HasCorrectDefaultValue()
         {
             Assert.Empty(_audioSource.SessionSourceDisallowList);
         }
 
         [Fact]
+        [Trait("Settings", "SessionSourceDisallowList")]
         public async Task WindowsAudioSource_SessionSourceDisallowList_ValueUnchanged_NoAction()
         {
             // Arrange
@@ -1858,6 +1892,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Settings", "SessionSourceDisallowList")]
         public async Task WindowsAudioSource_SessionSourceDisallowList_FirstItemAdded_CheckForBetterSession()
         {
             // Arrange
@@ -2069,6 +2104,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Settings", "SessionSourceDisallowList")]
         public async Task WindowsAudioSource_SessionSourceDisallowList_ValueChanged_CheckForBetterSession()
         {
             // Arrange
@@ -2282,6 +2318,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Settings", "SessionSourceDisallowList")]
         [InlineData(true)]
         [InlineData(false)]
         public async Task WindowsAudioSource_SessionSourceDisallowList_EmptyEntriesRemoved_OnlySettingUpdated(bool withInitialValue)
@@ -2423,6 +2460,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Settings", "SessionSourceDisallowList")]
         public async Task WindowsAudioSource_SessionSourceDisallowList_LastItemRemoved_SetCurrentSession()
         {
             // Arrange
@@ -2641,6 +2679,7 @@ namespace WindowsAudioSource.Test
 
         #region Session Manager State - Current Session Changed
         [Fact]
+        [Trait("SessionManager", "CurrentSessionChanged")]
         public async Task WindowsAudioSource_OnCurrentSessionChanged_ValidCurrentSession_AllEventsRaised()
         {
             // Arrange
@@ -2851,6 +2890,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("SessionManager", "CurrentSessionChanged")]
         public async Task WindowsAudioSource_OnCurrentSessionChanged_NullSender_NoEventsRaised()
         {
             // Arrange
@@ -2878,6 +2918,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("SessionManager", "CurrentSessionChanged")]
         public async Task WindowsAudioSource_OnCurrentSessionChanged_NullCurrentSession_AllEventsRaised()
         {
             // Arrange
@@ -3047,6 +3088,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("SessionManager", "CurrentSessionChanged")]
         [InlineData(true)]
         [InlineData(false)]
         public async Task WindowsAudioSource_OnCurrentSessionChanged_MusicSessionsOnly(bool musicSessionsOnly)
@@ -3261,6 +3303,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("SessionManager", "CurrentSessionChanged")]
         [InlineData(true)]
         [InlineData(false)]
         public async Task WindowsAudioSource_OnCurrentSessionChanged_SessionSourceOnDisallowList(bool sessionSourceOnDisallowList)
@@ -3478,6 +3521,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("SessionManager", "CurrentSessionChanged")]
         [InlineData(true)]
         [InlineData(false)]
         public async Task WindowsAudioSource_OnCurrentSessionChanged_NewSessionIsCurrentSession(bool newSessionIsCurrentSession)
@@ -3693,6 +3737,7 @@ namespace WindowsAudioSource.Test
 
         #region Session Manager State - Sessions Changed
         [Theory]
+        [Trait("SessionManager", "SessionsChanged")]
         [InlineData(true, true)]
         [InlineData(true, false)]
         [InlineData(false, true)]
@@ -3869,6 +3914,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("SessionManager", "SessionsChanged")]
         [InlineData(true, true)]
         [InlineData(true, false)]
         [InlineData(false, true)]
@@ -4005,6 +4051,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("SessionManager", "SessionsChanged")]
         [InlineData(true, true)]
         [InlineData(true, false)]
         [InlineData(false, true)]
@@ -4096,6 +4143,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("SessionManager", "SessionsChanged")]
         public async Task WindowsAudioSource_OnSessionsChanged_MultipleSessionsAvailable_SelectsCorrectSession()
         {
             // Arrange
@@ -4311,6 +4359,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("SessionManager", "SessionsChanged")]
         public async Task WindowsAudioSource_OnSessionsChanged_EmptySessionsList_NoEventsRaised()
         {
             // Arrange
@@ -4350,6 +4399,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("SessionManager", "SessionsChanged")]
         public async Task WindowsAudioSource_OnSessionsChanged_NullSessionsList_NoEventsRaised()
         {
             // Arrange
@@ -4388,6 +4438,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("SessionManager", "SessionsChanged")]
         public async Task WindowsAudioSource_OnSessionsChanged_NullSender_NoEventsRaised()
         {
             // Arrange
@@ -4426,6 +4477,7 @@ namespace WindowsAudioSource.Test
 
         #region Session State - Playback Info Changed
         [Theory]
+        [Trait("Session", "PlaybackInfoChanged")]
         [MemberData(nameof(IsPlayingChangedTestCases))]
         public async Task WindowsAudioSource_OnPlaybackInfoChanged_IsPlayingChanged(
             GlobalSystemMediaTransportControlsSessionPlaybackStatus initialPlaybackStatus,
@@ -4514,6 +4566,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Session", "PlaybackInfoChanged")]
         [InlineData(true, true)]
         [InlineData(true, false)]
         [InlineData(false, true)]
@@ -4603,6 +4656,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Session", "PlaybackInfoChanged")]
         [MemberData(nameof(RepeatModeChangedTestCases))]
         public async Task WindowsAudioSource_OnPlaybackInfoChanged_RepeatModeChanged(MediaPlaybackAutoRepeatMode? initialRepeatMode, MediaPlaybackAutoRepeatMode? expectedRepeatMode)
         {
@@ -4684,6 +4738,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Session", "PlaybackInfoChanged")]
         [MemberData(nameof(MediaPlaybackTypeChangedTestCases))]
         public async Task WindowsAudioSource_OnPlaybackInfoChanged_CurrentSessionTypeSettingChanged(MediaPlaybackType? initialPlaybackType, MediaPlaybackType? expectedPlaybackType)
         {
@@ -4756,6 +4811,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Session", "PlaybackInfoChanged")]
         [InlineData(true, true, true, true)]
         [InlineData(true, false, true, true)]
         [InlineData(true, true, false, true)]
@@ -4849,6 +4905,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "PlaybackInfoChanged")]
         public async Task WindowsAudioSource_OnPlaybackInfoChanged_AllEventsRaised()
         {
             var initialPlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Stopped;
@@ -4962,6 +5019,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "PlaybackInfoChanged")]
         public async Task WindowsAudioSource_OnPlaybackInfoChanged_NullPlaybackInfo_AllEventsRaised()
         {
             var initialPlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
@@ -5067,6 +5125,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "PlaybackInfoChanged")]
         public async Task WindowsAudioSource_OnPlaybackInfoChanged_NullPlaybackControls_CurrentSessionCapabilitiesSettingChangedEventRaised()
         {
             var initialPlaybackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
@@ -5145,6 +5204,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "PlaybackInfoChanged")]
         public async Task WindowsAudioSource_OnPlaybackInfoChanged_NullSender_NoEventsRaised()
         {
             var mockSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -5177,6 +5237,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "PlaybackInfoChanged")]
         public async Task WindowsAudioSource_OnPlaybackInfoChanged_SenderIsNotCurrentSession_NoEventsRaised()
         {
             var mockCurrentSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -5210,6 +5271,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Theory]
+        [Trait("Session", "PlaybackInfoChanged")]
         [InlineData(true, true)]
         [InlineData(true, false)]
         [InlineData(false, true)]
@@ -5317,6 +5379,7 @@ namespace WindowsAudioSource.Test
 
         #region Session State - Timeline Properties Changed
         [Theory]
+        [Trait("Session", "TimelinePropertiesChanged")]
         [MemberData(nameof(TimelinePropertiesChangedTestCases))]
         public async Task WindowsAudioSource_OnTimelinePropertiesChanged(TimeSpan initialPosition, TimeSpan newPosition, bool initialPlaybackPositionEnabled, bool newPlaybackPositionEnabled)
         {
@@ -5398,6 +5461,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "TimelinePropertiesChanged")]
         public async Task WindowsAudioSource_OnTimelinePropertiesChanged_NullPlaybackInfo_EventRaised()
         {
             var mockSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -5471,6 +5535,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "TimelinePropertiesChanged")]
         public async Task WindowsAudioSource_OnTimelinePropertiesChanged_NullPlaybackControls_EventRaised()
         {
             var mockSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -5544,6 +5609,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "TimelinePropertiesChanged")]
         public async Task WindowsAudioSource_OnTimelinePropertiesChanged_NullTimelineProperties_NoEventRaised()
         {
             var mockSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -5612,6 +5678,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "TimelinePropertiesChanged")]
         public async Task WindowsAudioSource_OnTimelinePropertiesChanged_NullSender_NoEventRaised()
         {
             var mockSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -5644,6 +5711,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "TimelinePropertiesChanged")]
         public async Task WindowsAudioSource_OnTimelinePropertiesChanged_SenderIsNotCurrentSession_NoEventRaised()
         {
             var mockCurrentSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -5679,6 +5747,7 @@ namespace WindowsAudioSource.Test
 
         #region Session State - Media Properties Changed
         [Theory]
+        [Trait("Session", "MediaPropertiesChanged")]
         [MemberData(nameof(MediaPropertiesChangedTestCases))]
         public async Task WindowsAudioSource_OnMediaPropertiesChanged(TrackInfoChangedEventArgs initialTrackInfo, TrackInfoChangedEventArgs newTrackInfo, string initialAlbumArtPath, string newAlbumArtPath, bool initialPlaybackPositionEnabled, bool newPlaybackPositionEnabled)
         {
@@ -5787,6 +5856,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "MediaPropertiesChanged")]
         public async Task WindowsAudioSource_OnMediaPropertiesChanged_NullPlaybackInfo_EventRaised()
         {
             var mockSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -5880,6 +5950,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "MediaPropertiesChanged")]
         public async Task WindowsAudioSource_OnMediaPropertiesChanged_NullPlaybackControls_EventRaised()
         {
             var mockSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -5973,6 +6044,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "MediaPropertiesChanged")]
         public async Task WindowsAudioSource_OnMediaPropertiesChanged_NullTimelineProperties_EventRaised()
         {
             var mockSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -6066,6 +6138,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "MediaPropertiesChanged")]
         public async Task WindowsAudioSource_OnMediaPropertiesChanged_NullMediaProperties_NoEventRaised()
         {
             var mockSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -6146,6 +6219,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "MediaPropertiesChanged")]
         public async Task WindowsAudioSource_OnMediaPropertiesChanged_NullSender_NoEventRaised()
         {
             var mockSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
@@ -6178,6 +6252,7 @@ namespace WindowsAudioSource.Test
         }
 
         [Fact]
+        [Trait("Session", "MediaPropertiesChanged")]
         public async Task WindowsAudioSource_OnMediaPropertiesChanged_SenderIsNotCurrentSession_NoEventRaised()
         {
             var mockCurrentSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
