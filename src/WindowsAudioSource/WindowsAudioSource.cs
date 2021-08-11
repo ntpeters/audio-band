@@ -14,6 +14,16 @@ using WindowsAudioSource.Wrappers;
 
 namespace WindowsAudioSource
 {
+    /// <summary>
+    /// Audio source integrating with Windows to provided information, change notifications, and playback controls for the current media session.
+    /// </summary>
+    /// <remarks>
+    /// Only apps that natively integrate with the Windows media APIs to expose their playing
+    /// media can be supported by this audio source. Additionally, some apps that do provide
+    /// this integration may not support all available controls, such as showing or changing
+    /// the track progress.
+    /// </remarks>
+    /// <inheritdoc cref="IAudioSource"/>
     public class WindowsAudioSource : IAudioSource
     {
         #region Brainstorming TODOs
@@ -26,6 +36,15 @@ namespace WindowsAudioSource
         #endregion Brainstorming TODOs
 
         #region Constants
+        /// <summary>
+        /// List of valid playback statuses, in order of preference, to use when searching for a new session in
+        /// <see cref="GetNextBestSession(IReadOnlyList{IGlobalSystemMediaTransportControlsSessionWrapper})"/>.
+        /// </summary>
+        /// <remarks>
+        /// The ordering here is based on which playback statuses are more likely to be the one that the user might
+        /// want when multiple sessions of varing playback statuses exist. Essentially this means choosing the session
+        /// in the "most active" playback state.
+        /// </remarks>
         private static readonly GlobalSystemMediaTransportControlsSessionPlaybackStatus[] SupportedPlaybackStatusesInPriorityOrder =
             new GlobalSystemMediaTransportControlsSessionPlaybackStatus[]
             {
@@ -41,6 +60,17 @@ namespace WindowsAudioSource
         // AudioSourceSetting.Priority has no part in the setting display order, only the order in which
         // simultaneous setting changes are applied.
 
+        /// <summary>
+        /// Gets a string that describes the capabilities of the current session.
+        /// </summary>
+        /// <remarks>
+        /// Read-only setting to provide information to the user about the current session capabilities to help understand why
+        /// certain controls may not currently be available or working as expected.
+        /// <br/>
+        /// Value determined by the <see cref="IGlobalSystemMediaTransportControlsSessionPlaybackInfoWrapper.Controls"/>
+        /// property for the playback info of the current session.
+        /// </remarks>
+        /// <value>String describing the capabilities of the current session.</value>
         [AudioSourceSetting(SettingConstants.CurrentSessionCapabilitiesName,
             Description = SettingConstants.CurrentSessionCapabilitiesDescription,
             Options = SettingOptions.ReadOnly)]
@@ -70,6 +100,17 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Gets the <c>AppUserModelId</c> of the current session source app.
+        /// </summary>
+        /// <remarks>
+        /// Read-only setting to provide the source <c>AppUserModelId</c> of the current session to the the user for
+        /// use with the <see cref="SessionSourceDisallowList"/> setting.
+        /// <br/>
+        /// Value determined by the <see cref="IGlobalSystemMediaTransportControlsSessionWrapper.SourceAppUserModelId"/>
+        /// property for the current session.
+        /// </remarks>
+        /// <value>The <c>AppUserModelId</c> of the current session source app.</value>
         [AudioSourceSetting(SettingConstants.CurrentSessionSourceName,
             Description = SettingConstants.CurrentSessionSourceDescription,
             Options = SettingOptions.ReadOnly)]
@@ -99,6 +140,17 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Gets the media type of the current session.
+        /// </summary>
+        /// <remarks>
+        /// Read-only setting to provide the media type of the current session to the the user to help determine
+        /// whether they may want to enable the <see cref="MusicSessionsOnly"/> setting.
+        /// <br/>
+        /// Value determined by the <see cref="IGlobalSystemMediaTransportControlsSessionPlaybackInfoWrapper.PlaybackType"/>
+        /// property for the playback info of the current session.
+        /// </remarks>
+        /// <value>The media type of the current session.</value>
         [AudioSourceSetting(SettingConstants.CurrentSessionTypeName,
             Description = SettingConstants.CurrentSessionTypeDescription,
             Options = SettingOptions.ReadOnly)]
@@ -128,6 +180,19 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// When enabled, only sessions with a media playback type of <see cref="MediaPlaybackType.Music"/> will be accepted
+        /// as the current session.
+        /// </summary>
+        /// <remarks>
+        /// When this setting is enabled, the audio source may no longer use the session that Windows designates as the "current session".
+        /// Instead, all available sessions will be searched to find one that satisfies the current value of both the
+        /// <see cref="MusicSessionsOnly"/> and <see cref="SessionSourceDisallowList"/> settings.
+        /// Of those sessions that satisfy both settings, the first one with the most active (ie. Playing > Paused > Changing > Stopped)
+        /// <see cref="GlobalSystemMediaTransportControlsSessionPlaybackStatus"/> will be selected.
+        /// This may result in unexpected behavior by potentially selecting a session that the user does not want.
+        /// </remarks>
+        /// <value>True to enable or false to disable this setting.</value>
         [AudioSourceSetting(SettingConstants.MusicSessionsOnlyName,
             Description = SettingConstants.MusicSessionsOnlyDescription,
             Priority = 9)]
@@ -160,6 +225,20 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// When non-empty, only sessions with an <c>AppUserModelId</c> not matching those in this list will be accepted
+        /// as the current session.
+        /// Any empty values in this list will be removed when setting its value.
+        /// </summary>
+        /// <remarks>
+        /// When this setting is enabled, the audio source may no longer use the session that Windows designates as the "current session".
+        /// Instead, all available sessions will be searched to find one that satisfies the current value of both the
+        /// <see cref="MusicSessionsOnly"/> and <see cref="SessionSourceDisallowList"/> settings.
+        /// Of those sessions that satisfy both settings, the first one with the most active (ie. Playing > Paused > Changing > Stopped)
+        /// <see cref="GlobalSystemMediaTransportControlsSessionPlaybackStatus"/> will be selected.
+        /// This may result in unexpected behavior by potentially selecting a session that the user does not want.
+        /// </remarks>
+        /// <value>Comma-separated list of <c>AppUserModelId</c>s to disallow.</value>
         [AudioSourceSetting(SettingConstants.SessionSourceDisallowListName,
             Description = SettingConstants.SessionSourceDisallowListDescription,
             Priority = 10)]
@@ -219,6 +298,11 @@ namespace WindowsAudioSource
         #endregion Settings
 
         #region Public Properties
+        /// <remarks>
+        /// This name will change to include a suffix denoting it as not supported if the current version of Windows does not support
+        /// the APIs required for the integrations provided by this audio source.
+        /// </remarks>
+        /// <inheritdoc/>
         public string Name => IsWindowsVersionSupported ? "Windows" : "Windows (Not Supported)";
 
         public IAudioSourceLogger Logger { get; set; }
@@ -226,15 +310,30 @@ namespace WindowsAudioSource
 
         #region Events
         public event EventHandler<SettingChangedEventArgs> SettingChanged;
+
         public event EventHandler<TrackInfoChangedEventArgs> TrackInfoChanged;
+
         public event EventHandler<bool> IsPlayingChanged;
+
         public event EventHandler<TimeSpan> TrackProgressChanged;
+
+        // TODO: Fix this warning
+        /// <remarks>
+        /// Changes to the volume are not supported by this audio source.
+        /// </remarks>
+        /// <inheritdoc/>
         public event EventHandler<float> VolumeChanged;
+
         public event EventHandler<bool> ShuffleChanged;
+
         public event EventHandler<RepeatMode> RepeatModeChanged;
         #endregion Events
 
         #region Private Properties
+        /// <summary>
+        /// Checks if the required API contract for the integrations provided by this audio source is available in the current version of Windows.
+        /// </summary>
+        /// <value>True if the current version of Windows supports the APIs required by this audio source, false otherwise.</value>
         private bool IsWindowsVersionSupported => _apiInformationProvider.IsApiContractPresent("Windows.Foundation.UniversalApiContract", 7);
         #endregion Private Properties
 
@@ -281,11 +380,24 @@ namespace WindowsAudioSource
         #endregion Instance Variables
 
         #region Constructors
+        /// <summary>
+        /// Instantiates a new <see cref="WindowsAudioSource"/> with the default implementations of <see cref="IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory"/> and
+        /// <see cref="IApiInformationProvider"/>.
+        /// </summary>
         public WindowsAudioSource()
             : this(new GlobalSystemMediaTransportControlsSessionManagerWrapperFactory(), new ApiInformationProvider())
         {
         }
 
+        /// <summary>
+        /// Instantiates a new <see cref="WindowsAudioSource"/> with the provided <paramref name="windowsAudioSessionManagerFactory"/> and
+        /// <paramref name="apiInformationProvider"/>.
+        /// </summary>
+        /// <remarks>
+        /// This constructor is provided mainly to support dependency injection for testing.
+        /// </remarks>
+        /// <param name="windowsAudioSessionManagerFactory">Session manager factory to use for getting a session manager instance.</param>
+        /// <param name="apiInformationProvider">API information provider to use for determining whether the current version of Windows is supported.</param>
         public WindowsAudioSource(IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory windowsAudioSessionManagerFactory, IApiInformationProvider apiInformationProvider)
         {
             _windowsAudioSessionManagerFactory = windowsAudioSessionManagerFactory ?? throw new ArgumentNullException(nameof(windowsAudioSessionManagerFactory));
@@ -373,6 +485,12 @@ namespace WindowsAudioSource
                     }
                 });
 
+        /// <remarks>
+        /// Calls to this method will be ignored if the current session does not support setting the playback position.
+        /// If called when setting the playback position is not supported, a <see cref="TrackProgressChanged"/> event
+        /// will be raised with a value of <see cref="TimeSpan.Zero"/> to attempt resetting the UI progress change.
+        /// </remarks>
+        /// <inheritdoc/>
         public Task SetPlaybackProgressAsync(TimeSpan newProgress)
         {
             // Try to get state values from the current session to perform some sanity checks before actually
@@ -465,6 +583,10 @@ namespace WindowsAudioSource
                     }
                 });
 
+        /// <remarks>
+        /// Setting the volume is not supported by this audio source.
+        /// </remarks>
+        /// <inheritdoc/>
         public Task SetVolumeAsync(float newVolume)
         {
             _logger.Error("Volume Not Supported!");
@@ -473,6 +595,14 @@ namespace WindowsAudioSource
         #endregion Controls
 
         #region Session Management
+        /// <summary>
+        /// Sets the session manager, and sets the current session based on the new session manager and current user settings.
+        /// </summary>
+        /// <remarks>
+        /// When a null value is provided for the new session manager all state is reset.
+        /// </remarks>
+        /// <param name="newSessionManager">New session manager to set.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation of setting the session manager.</returns>
         private async Task SetSessionManagerAsync(IGlobalSystemMediaTransportControlsSessionManagerWrapper newSessionManager)
         {
             lock (_sessionManagerMutex)
@@ -521,6 +651,16 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Sets the current session, and sets up the current state based on the new session.
+        /// </summary>
+        /// <remarks>
+        /// The provided session may be rejected if it is disallowed by current user settings.
+        /// <br/>
+        /// When a null value is provided for the new session all state is reset.
+        /// </remarks>
+        /// <param name="newCurrentSession"></param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation of setting the current session.</returns>
         private async Task SetCurrentSessionAsync(IGlobalSystemMediaTransportControlsSessionWrapper newCurrentSession)
         {
             // Check whether the new session has been disallowed by the user
@@ -582,6 +722,11 @@ namespace WindowsAudioSource
         #endregion Session Management
 
         #region Session Manager Event Handler Delegates
+        /// <summary>
+        /// Event handler for the <see cref="IGlobalSystemMediaTransportControlsSessionManagerWrapper.CurrentSessionChanged"/> event.
+        /// </summary>
+        /// <param name="sender">Object that raised the event.</param>
+        /// <param name="args">Arguments sent with the event.</param>
         private async void OnCurrentSessionChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, CurrentSessionChangedEventArgs args)
         {
             if (sender == null)
@@ -593,11 +738,23 @@ namespace WindowsAudioSource
             await SetCurrentSessionAsync(sender.GetCurrentSession());
         }
 
+        /// <summary>
+        /// Event handler for the <see cref="IGlobalSystemMediaTransportControlsSessionManagerWrapper.SessionsChanged"/> event.
+        /// </summary>
+        /// <param name="sender">Object that raised the event.</param>
+        /// <param name="args">Arguments sent with the event.</param>
         private async void OnSessionsChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, SessionsChangedEventArgs args)
         {
             await OnSessionsChangedAsync(sender, args);
         }
 
+        /// <summary>
+        /// Asyncronous counterpart to <see cref="OnSessionsChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper, SessionsChangedEventArgs)"/>.
+        /// Used to allow direct calls to be properly awaited from other asynchronous methods.
+        /// </summary>
+        /// <param name="sender">Object that raised the event.</param>
+        /// <param name="args">Arguments sent with the event.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation of handling a change in available sessions.</returns>
         private async Task OnSessionsChangedAsync(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, SessionsChangedEventArgs args)
         {
             if (sender == null)
@@ -653,11 +810,42 @@ namespace WindowsAudioSource
         #endregion Session Manager Event Handler Delegates
 
         #region Session Event Handler Delegates
+        /// <summary>
+        /// Event handler for the <see cref="IGlobalSystemMediaTransportControlsSessionWrapper.PlaybackInfoChanged"/> event.
+        /// Updates playing state, shuffle, and repeat mode based on the playback info and raises <see cref="IsPlayingChanged"/>,
+        /// <see cref="ShuffleChanged"/>, and <see cref="RepeatModeChanged"/> if each of the respective values changed.
+        /// </summary>
+        /// <remarks>
+        /// When this method detects a change to the <see cref="IGlobalSystemMediaTransportControlsSessionPlaybackControlsWrapper.IsPlaybackPositionEnabled"/>
+        /// property for the current session, it will call the <see cref="OnTimelinePropertiesChanged(IGlobalSystemMediaTransportControlsSessionWrapper, TimelinePropertiesChangedEventArgs)"/>
+        /// and <see cref="OnMediaPropertiesChangedAsync(IGlobalSystemMediaTransportControlsSessionWrapper, MediaPropertiesChangedEventArgs)"/> event handlers
+        /// to ensure that all state dependent on the value of that property is updated accordingly.
+        /// </remarks>
+        /// <param name="sender">Object that raised the event.</param>
+        /// <param name="args">Arguments sent with the event.</param>
         private async void OnPlaybackInfoChanged(IGlobalSystemMediaTransportControlsSessionWrapper sender, PlaybackInfoChangedEventArgs args)
         {
             await OnPlaybackInfoChangedAsync(sender, args);
         }
 
+        /// <!-- The documentation for this method (except for extra remarks and specifics to this method) is mostly inherited from OnPlaybackInfoChanged to reduce duplication. -->
+        /// <remarks>
+        /// Asyncronous counterpart to <see cref="OnPlaybackInfoChanged(IGlobalSystemMediaTransportControlsSessionWrapper, PlaybackInfoChangedEventArgs)"/>.
+        /// Used to allow direct calls to be properly awaited from other asynchronous methods.
+        /// <br/>
+        /// <!-- Include the remarks from OnPlaybackInfoChanged here. -->
+        /// <inheritdoc cref="OnPlaybackInfoChanged(IGlobalSystemMediaTransportControlsSessionWrapper, PlaybackInfoChangedEventArgs)"/>
+        /// <br/>
+        /// Calls to the timeline properties changed or media properties changed event handlers are skipped when <paramref name="updatingSession"/>
+        /// is set to true, as a session update will already be calling those event handlers.
+        /// </remarks>
+        /// <param name="updatingSession">
+        /// Set to true when this method is called as the result of a session update.
+        /// Prevents this method from calling other event handlers with it otherwise would, since they would already be called as part of a session update.
+        /// </param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation of handling a change in playback info.</returns>
+        /// <!-- Inherit tag placed last to ensure it only fills in fields that are missing. -->
+        /// <inheritdoc cref="OnPlaybackInfoChanged(IGlobalSystemMediaTransportControlsSessionWrapper, PlaybackInfoChangedEventArgs)"/>
         private async Task OnPlaybackInfoChangedAsync(IGlobalSystemMediaTransportControlsSessionWrapper sender, PlaybackInfoChangedEventArgs args, bool updatingSession = false)
         {
             if (sender == null)
@@ -724,6 +912,18 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Event handler for the <see cref="IGlobalSystemMediaTransportControlsSessionWrapper.TimelinePropertiesChanged"/> event.
+        /// Updates track progress based on the timeline properties and raises <see cref="TrackProgressChanged"/> if the value changed.
+        /// </summary>
+        /// <remarks>
+        /// If the sending session is not capable of setting the playback position, as determined by the
+        /// <see cref="IGlobalSystemMediaTransportControlsSessionPlaybackControlsWrapper.IsPlaybackPositionEnabled"/> property,
+        /// then the timeline update will be ignored and a <see cref="TrackProgressChanged"/> event will be raised with a value
+        /// of <see cref="TimeSpan.Zero"/> to ensure all subscribers know that the track progress has not changed.
+        /// </remarks>
+        /// <param name="sender">Object that raised the event.</param>
+        /// <param name="args">Arguments sent with the event.</param>
         private void OnTimelinePropertiesChanged(IGlobalSystemMediaTransportControlsSessionWrapper sender, TimelinePropertiesChangedEventArgs args)
         {
             if (sender == null)
@@ -767,11 +967,33 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Event handler for the <see cref="IGlobalSystemMediaTransportControlsSessionWrapper.MediaPropertiesChanged"/> event.
+        /// Updates track info based on the media properties and raises <see cref="TrackInfoChanged"/> regardless of whether the values changed or not.
+        /// </summary>
+        /// If the sending session is not capable of setting the playback position, as determined by the
+        /// <see cref="IGlobalSystemMediaTransportControlsSessionPlaybackControlsWrapper.IsPlaybackPositionEnabled"/> property,
+        /// then the track length will be set to <see cref="TimeSpan.Zero"/> instead of the actual length to prevent the user
+        /// from being able to change the track position in the UI.
+        /// </remarks>
+        /// <param name="sender">Object that raised the event.</param>
+        /// <param name="args">Arguments sent with the event.</param>
         private async void OnMediaPropertiesChanged(IGlobalSystemMediaTransportControlsSessionWrapper sender, MediaPropertiesChangedEventArgs args)
         {
             await OnMediaPropertiesChangedAsync(sender, args);
         }
 
+        /// <!-- The documentation for this method (except for extra remarks and specifics to this method) is mostly inherited from OnMediaPropertiesChanged to reduce duplication. -->
+        /// <remarks>
+        /// Asyncronous counterpart to <see cref="OnMediaPropertiesChanged(IGlobalSystemMediaTransportControlsSessionWrapper, MediaPropertiesChangedEventArgs)"/>.
+        /// Used to allow direct calls to be properly awaited from other asynchronous methods.
+        /// <br/>
+        /// <!-- Include the remarks from OnMediaPropertiesChanged here. -->
+        /// <inheritdoc cref="OnMediaPropertiesChanged(IGlobalSystemMediaTransportControlsSessionWrapper, MediaPropertiesChangedEventArgs)"/>
+        /// </remarks>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation of handling a change in media properties.</returns>
+        /// <!-- Inherit tag placed last to ensure it only fills in fields that are missing. -->
+        /// <inheritdoc cref="OnMediaPropertiesChanged(IGlobalSystemMediaTransportControlsSessionWrapper, MediaPropertiesChangedEventArgs)"/>
         private async Task OnMediaPropertiesChangedAsync(IGlobalSystemMediaTransportControlsSessionWrapper sender, MediaPropertiesChangedEventArgs args)
         {
             if (sender == null)
@@ -878,7 +1100,9 @@ namespace WindowsAudioSource
         #endregion Session Event Handler Delegates
 
         #region State Management
-
+        /// <summary>
+        /// Resets the track info to empty values and raises the <see cref="TrackInfoChanged"/> event regardless of whether the values changed or not.
+        /// </summary>
         private void ResetTrackInfo()
         {
             var emptyTrackInfoChangedArgs = new TrackInfoChangedEventArgs
@@ -903,6 +1127,9 @@ namespace WindowsAudioSource
             LogEventInvocationIfFailed(TrackInfoChanged, this, emptyTrackInfoChangedArgs);
         }
 
+        /// <summary>
+        /// Resets the track progress to <see cref="TimeSpan.Zero"/> and raises the <see cref="TrackProgressChanged"/> event if the value changed.
+        /// </summary>
         private void ResetTrackProgress()
         {
             var newTrackProgress = TimeSpan.Zero;
@@ -912,6 +1139,13 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Resets playing state, shuffle, and repeat mode and raises <see cref="IsPlayingChanged"/>, <see cref="ShuffleChanged"/>,
+        /// and <see cref="RepeatModeChanged"/> if each of the respective values changed.
+        /// Also resets the <see cref="CurrentSessionType"/> and <see cref="CurrentSessionCapabilities"/> settings and raises
+        /// the <see cref="SettingChanged"/> event for each if their value changed.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation of handling a change in media properties.</returns>
         private async Task ResetPlaybackInfoAsync()
         {
             var newIsPlaying = false;
@@ -932,6 +1166,7 @@ namespace WindowsAudioSource
                 LogEventInvocationIfFailed(RepeatModeChanged, this, newRepeatMode);
             }
 
+            // TODO: disallow on session update?
             var newIsPlaybackPositionEnabled = false;
             if (TrySetIsPlaybackPositionEnabled(newIsPlaybackPositionEnabled))
             {
@@ -948,6 +1183,14 @@ namespace WindowsAudioSource
             CurrentSessionCapabilities = string.Empty;
         }
 
+        /// <summary>
+        /// Attempts to set the internal playing state value.
+        /// </summary>
+        /// <remarks>
+        /// This value is only used for internal state tracking to determine if certain events need to be raised or actions need to be executed.
+        /// </remarks>
+        /// <param name="newIsPlaying">The new playing state.</param>
+        /// <returns>True if the value changed, false otherwise.</returns>
         private bool TrySetIsPlaying(bool newIsPlaying)
         {
             lock (_isPlayingMutex)
@@ -962,6 +1205,14 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Attempts to set the internal shuffle state value.
+        /// </summary>
+        /// <remarks>
+        /// This value is only used for internal state tracking to determine if certain events need to be raised or actions need to be executed.
+        /// </remarks>
+        /// <param name="newShuffle">The new shuffle state.</param>
+        /// <returns>True if the value changed, false otherwise.</returns>
         private bool TrySetShuffle(bool newShuffle)
         {
             lock (_shuffleMutex)
@@ -976,6 +1227,14 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Attempts to set the internal repeat mode state value.
+        /// </summary>
+        /// <remarks>
+        /// This value is only used for internal state tracking to determine if certain events need to be raised or actions need to be executed.
+        /// </remarks>
+        /// <param name="newRepeatMode">The new repeat mode state.</param>
+        /// <returns>True if the value changed, false otherwise.</returns>
         private bool TrySetRepeatMode(RepeatMode newRepeatMode)
         {
             lock (_repeatModeMutex)
@@ -990,6 +1249,14 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Attempts to set the internal playback position capability state value.
+        /// </summary>
+        /// <remarks>
+        /// This value is only used for internal state tracking to determine if certain events need to be raised or actions need to be executed.
+        /// </remarks>
+        /// <param name="newIsPlaybackPositionEnabled">The new playback position cabability state.</param>
+        /// <returns>True if the value changed, false otherwise.</returns>
         private bool TrySetIsPlaybackPositionEnabled(bool newIsPlaybackPositionEnabled)
         {
             lock (_isPlaybackProgressEnabledMutex)
@@ -1004,6 +1271,14 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Attempts to set the internal track progress state value.
+        /// </summary>
+        /// <remarks>
+        /// This value is only used for internal state tracking to determine if certain events need to be raised or actions need to be executed.
+        /// </remarks>
+        /// <param name="newTrackProgress">The new track progress state.</param>
+        /// <returns>True if the value changed, false otherwise.</returns>
         private bool TrySetTrackProgress(TimeSpan newTrackProgress)
         {
             lock (_trackProgressMutex)
@@ -1020,11 +1295,30 @@ namespace WindowsAudioSource
         #endregion State Management
 
         #region Setting Event Handler Delegates
-
+        /// <summary>
+        /// Handles changes to the <see cref="MusicSessionsOnly"/> setting.
+        /// </summary>
+        /// <remarks>
+        /// When enabled, the currently available sessions will be searched to find ones that satisfy user settings and the one in the most active playback state is selected.
+        /// </remarks>
+        /// <param name="newMusicSessionsOnlyValue">The new value of the <see cref="MusicSessionsOnly"/> setting.</param>
         private void OnMusicSessionsOnlySettingChanged(bool newMusicSessionsOnlyValue) => OnCurrentSessionRestrictionSettingChanged(newMusicSessionsOnlyValue, null);
 
+        /// <summary>
+        /// Handles changes to the <see cref="SessionSourceDisallowList"/> setting.
+        /// </summary>
+        /// When enabled, the currently available sessions will be searched to find ones that satisfy user settings and the one in the most active playback state is selected.
+        /// <param name="newSessionSourceDisallowListValue">The new value of the <see cref="SessionSourceDisallowList"/> setting.</param>
         private void OnSessionSourceDisallowListSettingChanged(IList<string> newSessionSourceDisallowListValue) => OnCurrentSessionRestrictionSettingChanged(null, newSessionSourceDisallowListValue);
 
+        /// <summary>
+        /// Common handler for changes to settings that restrict the current session.
+        /// </summary>
+        /// When any of these settings is enabled, the currently available sessions will be searched to find ones that satisfy user settings
+        /// and the one in the most active playback state is selected.
+        /// <param name="newMusicSessionsOnlyValue">The new value of the <see cref="MusicSessionsOnly"/> setting, or null for no change.</param>
+        /// <param name="newSessionSourceDisallowListValue">The new value of the <see cref="SessionSourceDisallowList"/> setting, or null for no change.</param>
+        /// <param name="caller">The calling method.</param>
         private void OnCurrentSessionRestrictionSettingChanged(bool? newMusicSessionsOnlyValue, IList<string> newSessionSourceDisallowListValue, [CallerMemberName] string caller = null)
         {
             IGlobalSystemMediaTransportControlsSessionManagerWrapper currentSessionManager;
@@ -1047,6 +1341,12 @@ namespace WindowsAudioSource
         #endregion Setting Event Handler Delegates
 
         #region Helpers
+        /// <summary>
+        /// Searches the given list of <paramref name="sessions"/> to find those that satisfy both of the <see cref="MusicSessionsOnly"/>
+        /// and <see cref="SessionSourceDisallowList"/> settings, and select the one in the most active playback state.
+        /// </summary>
+        /// <param name="sessions">List of sessions to search.</param>
+        /// <returns>A session that is allowed based on user settings, or null if none was found.</returns>
         private IGlobalSystemMediaTransportControlsSessionWrapper GetNextBestSession(IReadOnlyList<IGlobalSystemMediaTransportControlsSessionWrapper> sessions)
         {
             if (sessions == null || sessions.Count() == 0)
@@ -1088,6 +1388,11 @@ namespace WindowsAudioSource
             return null;
         }
 
+        /// <summary>
+        /// Checks whether any settings restricting the current session are enabled.
+        /// </summary>
+        /// <param name="message">When the method returns true, contains a message describing the first setting that is enabled.</param>
+        /// <returns>True when any setting restricting the current session is enabled, false otherwise.</returns>
         private bool AreCurrentSessionRestrictionSettingsEnabled(out string message)
         {
             lock (_musicSessionsOnlyMutex)
@@ -1112,6 +1417,12 @@ namespace WindowsAudioSource
             return false;
         }
 
+        /// <summary>
+        /// Determines whether the given <paramref name="session"/> is allowed to be set as the current session based on the current user settings.
+        /// </summary>
+        /// <param name="session">Session to check.</param>
+        /// <param name="disallowMessage">When the method returns false, contains a message describing why the session is not allowed.</param>
+        /// <returns>True when the session is not allowed, false otherwise.</returns>
         private bool IsSessionAllowed(IGlobalSystemMediaTransportControlsSessionWrapper session, out string disallowMessage)
         {
             disallowMessage = string.Empty;
@@ -1153,6 +1464,10 @@ namespace WindowsAudioSource
             return true;
         }
 
+        /// <summary>
+        /// Logs the current capabilities of the given <paramref name="session"/>.
+        /// </summary>
+        /// <param name="session">Session to log the capabilities for.</param>
         private void LogSessionCapabilities(IGlobalSystemMediaTransportControlsSessionWrapper session)
         {
             // These capabilities can change based on the current session state.
@@ -1169,6 +1484,16 @@ namespace WindowsAudioSource
                 $"PlaybackPosition={sessionControls?.IsPlaybackPositionEnabled}; ");
         }
 
+        /// <summary>
+        /// Invokes the given event with the provided sender and event arguments and logs any exceptions that happen, or logs an error if the event handler is null.
+        /// </summary>
+        /// <remarks>
+        /// This method also performs some basic checks in debug builds prior to invoking the event to ensure no locks are being held on the current thread during event invocation.
+        /// </remarks>
+        /// <typeparam name="T">Type of the event arguments.</typeparam>
+        /// <param name="eventHandler">Event to be invoked.</param>
+        /// <param name="sender">Object raising the event.</param>
+        /// <param name="args">Arguments sent with the event.</param>
         private void LogEventInvocationIfFailed<T>(EventHandler<T> eventHandler, object sender, T args)
         {
             // Sanity check in debug builds to catch event invocations while locked.
@@ -1206,6 +1531,12 @@ namespace WindowsAudioSource
             }
         }
 
+        /// <summary>
+        /// Invokes the given command and logs a warning if the command returns failure or logs an error if the command throws an exception.
+        /// </summary>
+        /// <param name="command">Command to invoke.</param>
+        /// <param name="caller">The calling method.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation of invoking the command.</returns>
         private async Task LogPlayerCommandIfFailed(Func<Task<bool>> command, [CallerMemberName] string caller = null)
         {
             try
