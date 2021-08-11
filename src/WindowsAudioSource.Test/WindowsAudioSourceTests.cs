@@ -4951,7 +4951,7 @@ namespace WindowsAudioSource.Test
             {
                 CurrentSessionType = new CurrentSessionTypeSettingChangedEventExpectation
                 {
-                    Invocations = Times.Once().When(initialPlaybackType != null),
+                    Invocations = Times.Once(),
                     Value = initialPlaybackType.ToString()
                 },
                 CurrentSessionCapabilities = new CurrentSessionCapabilitiesSettingChangedEventExpectation
@@ -5062,7 +5062,7 @@ namespace WindowsAudioSource.Test
             {
                 CurrentSessionType = new CurrentSessionTypeSettingChangedEventExpectation
                 {
-                    Invocations = Times.Once().When(initialPlaybackType != null),
+                    Invocations = Times.Once(),
                     Value = initialPlaybackType.ToString()
                 },
                 CurrentSessionCapabilities = new CurrentSessionCapabilitiesSettingChangedEventExpectation
@@ -5164,7 +5164,7 @@ namespace WindowsAudioSource.Test
             {
                 CurrentSessionType = new CurrentSessionTypeSettingChangedEventExpectation
                 {
-                    Invocations = Times.Once().When(initialPlaybackType != null),
+                    Invocations = Times.Once(),
                     Value = initialPlaybackType.ToString()
                 },
                 CurrentSessionCapabilities = new CurrentSessionCapabilitiesSettingChangedEventExpectation
@@ -7061,27 +7061,28 @@ namespace WindowsAudioSource.Test
         /// <returns>A <see cref="TheoryData{T1, T2, T3, T4}"/> containing the generated test cases.</returns>
         public static TheoryData<TimeSpan, TimeSpan, bool, bool> TimelinePropertiesChangedTestCases()
         {
-            var data = new TheoryData<TimeSpan, TimeSpan, bool, bool>();
+            var data = new TheoryData<TimeSpan, TimeSpan, bool, bool>
+            {
+                { TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(0), true, true },
+                { TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(1), true, true },
+                { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0), true, true },
+                { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), true, true },
 
-            data.Add(TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(0), true, true);
-            data.Add(TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(1), true, true);
-            data.Add(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0), true, true);
-            data.Add(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), true, true);
+                { TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(0), true, false },
+                { TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(1), true, false },
+                { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0), true, false },
+                { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), true, false },
 
-            data.Add(TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(0), true, false);
-            data.Add(TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(1), true, false);
-            data.Add(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0), true, false);
-            data.Add(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), true, false);
+                { TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(0), false, true },
+                { TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(1), false, true },
+                { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0), false, true },
+                { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), false, true },
 
-            data.Add(TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(0), false, true);
-            data.Add(TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(1), false, true);
-            data.Add(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0), false, true);
-            data.Add(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), false, true);
-
-            data.Add(TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(0), false, false);
-            data.Add(TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(1), false, false);
-            data.Add(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0), false, false);
-            data.Add(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), false, false);
+                { TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(0), false, false },
+                { TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(1), false, false },
+                { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0), false, false },
+                { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), false, false }
+            };
 
             return data;
         }
@@ -7096,55 +7097,56 @@ namespace WindowsAudioSource.Test
         /// <returns>A <see cref="TheoryData{T1, T2, T3, T4, T5, T6}"/> containing the generated test cases.</returns>
         public static TheoryData<TrackInfoChangedEventArgs, TrackInfoChangedEventArgs, string, string, bool, bool> MediaPropertiesChangedTestCases()
         {
-            var data = new TheoryData<TrackInfoChangedEventArgs, TrackInfoChangedEventArgs, string, string, bool, bool>();
+            var data = new TheoryData<TrackInfoChangedEventArgs, TrackInfoChangedEventArgs, string, string, bool, bool>
+            {
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, null, true, true },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, TestArtPath2, true, true },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, null, true, true },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath1, true, true },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath2, true, true },
 
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, null, true, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, TestArtPath2, true, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, null, true, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath1, true, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath2, true, true);
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, null, true, true },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, TestArtPath2, true, true },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, null, true, true },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath1, true, true },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath2, true, true },
 
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, null, true, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, TestArtPath2, true, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, null, true, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath1, true, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath2, true, true);
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, null, true, false },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, TestArtPath2, true, false },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, null, true, false },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath1, true, false },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath2, true, false },
 
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, null, true, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, TestArtPath2, true, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, null, true, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath1, true, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath2, true, false);
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, null, true, false },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, TestArtPath2, true, false },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, null, true, false },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath1, true, false },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath2, true, false },
 
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, null, true, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, TestArtPath2, true, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, null, true, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath1, true, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath2, true, false);
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, null, false, true },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, TestArtPath2, false, true },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, null, false, true },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath1, false, true },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath2, false, true },
 
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, null, false, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, TestArtPath2, false, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, null, false, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath1, false, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath2, false, true);
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, null, false, true },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, TestArtPath2, false, true },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, null, false, true },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath1, false, true },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath2, false, true },
 
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, null, false, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, TestArtPath2, false, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, null, false, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath1, false, true);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath2, false, true);
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, null, false, false },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, TestArtPath2, false, false },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, null, false, false },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath1, false, false },
+                { CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath2, false, false },
 
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, null, false, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), null, TestArtPath2, false, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, null, false, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath1, false, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateNewTestTrackInfo(), TestArtPath1, TestArtPath2, false, false);
-
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, null, false, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, TestArtPath2, false, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, null, false, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath1, false, false);
-            data.Add(CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath2, false, false);
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, null, false, false },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), null, TestArtPath2, false, false },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, null, false, false },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath1, false, false },
+                { CreateInitialTestTrackInfo(), CreateInitialTestTrackInfo(), TestArtPath1, TestArtPath2, false, false }
+            };
 
             return data;
         }
