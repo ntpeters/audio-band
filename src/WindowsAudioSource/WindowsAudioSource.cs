@@ -317,12 +317,22 @@ namespace WindowsAudioSource
 
         public event EventHandler<TimeSpan> TrackProgressChanged;
 
-        // TODO: Fix this warning
         /// <remarks>
         /// Changes to the volume are not supported by this audio source.
         /// </remarks>
         /// <inheritdoc/>
-        public event EventHandler<float> VolumeChanged;
+        public event EventHandler<float> VolumeChanged
+        {
+            add
+            {
+                _logger.Error($"Ignoring {nameof(VolumeChanged)} event handler add: Changes to volume are not supported by this audio source!");
+            }
+
+            remove
+            {
+                _logger.Error($"Ignoring {nameof(VolumeChanged)} event handler remove: Changes to volume are not supported by this audio source!");
+            }
+        }
 
         public event EventHandler<bool> ShuffleChanged;
 
@@ -589,7 +599,7 @@ namespace WindowsAudioSource
         /// <inheritdoc/>
         public Task SetVolumeAsync(float newVolume)
         {
-            _logger.Error("Volume Not Supported!");
+            _logger.Error("Ignoring set volume command: Setting the volume is not supported by this audio source!");
             return Task.CompletedTask;
         }
         #endregion Controls
