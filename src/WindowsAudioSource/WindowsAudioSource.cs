@@ -724,7 +724,7 @@ namespace WindowsAudioSource
                 _logger.Debug("New session is null, resetting media info and playback state");
 
                 // If there is no new session, reset everything
-                await ResetPlaybackInfoAsync();
+                await ResetPlaybackInfoAsync(updatingSession: true);
                 ResetTrackInfo();
                 ResetTrackProgress();
             }
@@ -1155,8 +1155,14 @@ namespace WindowsAudioSource
         /// Also resets the <see cref="CurrentSessionType"/> and <see cref="CurrentSessionCapabilities"/> settings and raises
         /// the <see cref="SettingChanged"/> event for each if their value changed.
         /// </summary>
+        /// <remarks>
+        /// This method also resets the internal playback position capability state, and if this results in a change to that value then
+        /// it will call the <see cref="OnTimelinePropertiesChanged(IGlobalSystemMediaTransportControlsSessionWrapper, TimelinePropertiesChangedEventArgs)"/>
+        /// and <see cref="OnMediaPropertiesChangedAsync(IGlobalSystemMediaTransportControlsSessionWrapper, MediaPropertiesChangedEventArgs)"/> event handlers
+        /// to ensure that all state dependent on the value of that property is updated accordingly.
+        /// </remarks>
         /// <returns>A <see cref="Task"/> representing the asynchronous operation of handling a change in media properties.</returns>
-        private async Task ResetPlaybackInfoAsync()
+        private async Task ResetPlaybackInfoAsync(bool updatingSession = false)
         {
             var newIsPlaying = false;
             if (TrySetIsPlaying(newIsPlaying))
@@ -1176,9 +1182,10 @@ namespace WindowsAudioSource
                 LogEventInvocationIfFailed(RepeatModeChanged, this, newRepeatMode);
             }
 
-            // TODO: disallow on session update?
+            // If this results in changing the playback position capability, timeline and media properties should be updated to remove the track length and position.
+            // Skip updating them if this is during a session update, since they'll already be called anyway.
             var newIsPlaybackPositionEnabled = false;
-            if (TrySetIsPlaybackPositionEnabled(newIsPlaybackPositionEnabled))
+            if (TrySetIsPlaybackPositionEnabled(newIsPlaybackPositionEnabled) && !updatingSession)
             {
                 IGlobalSystemMediaTransportControlsSessionWrapper session;
                 lock (_currentSessionMutex)
