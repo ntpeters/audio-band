@@ -851,7 +851,7 @@ namespace WindowsAudioSource
         /// </remarks>
         /// <param name="updatingSession">
         /// Set to true when this method is called as the result of a session update.
-        /// Prevents this method from calling other event handlers with it otherwise would, since they would already be called as part of a session update.
+        /// Prevents this method from calling other event handlers that it otherwise would, since they would already be called as part of a session update.
         /// </param>
         /// <returns>A <see cref="Task"/> representing the asynchronous operation of handling a change in playback info.</returns>
         /// <!-- Inherit tag placed last to ensure it only fills in fields that are missing. -->
@@ -1161,6 +1161,10 @@ namespace WindowsAudioSource
         /// and <see cref="OnMediaPropertiesChangedAsync(IGlobalSystemMediaTransportControlsSessionWrapper, MediaPropertiesChangedEventArgs)"/> event handlers
         /// to ensure that all state dependent on the value of that property is updated accordingly.
         /// </remarks>
+        /// <param name="updatingSession">
+        /// Set to true when this method is called as the result of a session update.
+        /// Prevents this method from calling other event handlers that it otherwise would, since they would already be called as part of a session update.
+        /// </param>
         /// <returns>A <see cref="Task"/> representing the asynchronous operation of handling a change in media properties.</returns>
         private async Task ResetPlaybackInfoAsync(bool updatingSession = false)
         {
