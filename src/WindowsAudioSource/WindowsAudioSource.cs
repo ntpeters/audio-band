@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -306,6 +307,11 @@ namespace WindowsAudioSource
         public string Name => IsWindowsVersionSupported ? "Windows" : "Windows (Not Supported)";
 
         public IAudioSourceLogger Logger { get; set; }
+
+        /// <summary>
+        /// Gets the version of the audio source.
+        /// </summary>
+        public string Version => GetType().Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().GetInformationalOrDevelopmentVersion();
         #endregion Public Properties
 
         #region Events
@@ -422,9 +428,11 @@ namespace WindowsAudioSource
         #region Activation
         public async Task ActivateAsync()
         {
+            _logger.Info($"Activating WindowsAudioSource. Version: '{Version}'");
+
             if (!IsWindowsVersionSupported)
             {
-                _logger.Warn("Windows audio source is only supported on Windows 10 version 1809 and later");
+                _logger.Error("Windows audio source is only supported on Windows 10 version 1809 and later");
                 return;
             }
 
@@ -434,6 +442,7 @@ namespace WindowsAudioSource
 
         public async Task DeactivateAsync()
         {
+            _logger.Info($"Deactivating WindowsAudioSource");
             await SetSessionManagerAsync(null);
         }
         #endregion Activation
