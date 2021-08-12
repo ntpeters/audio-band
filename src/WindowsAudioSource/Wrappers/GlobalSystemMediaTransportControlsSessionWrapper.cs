@@ -467,7 +467,7 @@ namespace WindowsAudioSource.Wrappers
                 return true;
             }
 
-            if (object.ReferenceEquals(other, null))
+            if (other is null)
             {
                 return false;
             }
@@ -492,9 +492,9 @@ namespace WindowsAudioSource.Wrappers
 
         public static bool Equals(GlobalSystemMediaTransportControlsSessionWrapper object1, GlobalSystemMediaTransportControlsSessionWrapper object2)
         {
-            if (object.ReferenceEquals(object1, null))
+            if (object1 is null)
             {
-                return object.ReferenceEquals(object2, null);
+                return object2 is null;
             }
 
             return object1.Equals(object2);

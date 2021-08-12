@@ -218,7 +218,7 @@ namespace WindowsAudioSource
                 return true;
             }
 
-            if (object.ReferenceEquals(other, null))
+            if (other is null)
             {
                 return false;
             }
@@ -243,9 +243,9 @@ namespace WindowsAudioSource
 
         public static bool Equals(GlobalSystemMediaTransportControlsSessionManagerWrapper object1, GlobalSystemMediaTransportControlsSessionManagerWrapper object2)
         {
-            if (object.ReferenceEquals(object1, null))
+            if (object1 is null)
             {
-                return object.ReferenceEquals(object2, null);
+                return object2 is null;
             }
 
             return object1.Equals(object2);
