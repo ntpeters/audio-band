@@ -36,7 +36,7 @@ namespace WindowsAudioSource.Extensions
         /// </remarks>
         /// <param name="randomAccessImageStreamRef">The stream to create an image from.</param>
         /// <returns>
-        /// A <see cref="Task{TResult}"/> yeilding a tuple containing a mutually exclusive image and error message.
+        /// A <see cref="Task{TResult}"/> yielding a tuple containing a mutually exclusive image and error message.
         /// When image creation succeeds the error message will be null, and on failure the image will be null and the error message will be populated.
         /// </returns>
         public static async Task<(Image Image, string Error)> TryToImageAsync(this IRandomAccessStreamReference randomAccessImageStreamRef)

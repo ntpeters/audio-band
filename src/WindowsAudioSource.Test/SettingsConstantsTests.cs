@@ -4,7 +4,7 @@ using Xunit;
 namespace WindowsAudioSource.Test
 {
     /// <summary>
-    /// Tests to ensure the strings used for setting name/description will not be truncated by the size of the settngs window.
+    /// Tests to ensure the strings used for setting name/description will not be truncated by the size of the settings window.
     /// </summary>
     public class SettingsConstantsTests
     {

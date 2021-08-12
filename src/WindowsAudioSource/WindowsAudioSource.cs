@@ -413,7 +413,7 @@ namespace WindowsAudioSource
             _windowsAudioSessionManagerFactory = windowsAudioSessionManagerFactory ?? throw new ArgumentNullException(nameof(windowsAudioSessionManagerFactory));
             _apiInformationProvider = apiInformationProvider ?? throw new ArgumentNullException(nameof(apiInformationProvider));
 
-            // Intentionally not locking around current session here as it would cause too much contention due to the lock being aquired for every log call
+            // Intentionally not locking around current session here as it would cause too much contention due to the lock being acquired for every log call
             // This is only for log attribution, so it's not an issue if it's not always 100% accurate
             _logger = new SessionLogger(() => Logger, () => _currentSession?.SourceAppUserModelId);
         }
@@ -759,7 +759,7 @@ namespace WindowsAudioSource
         }
 
         /// <summary>
-        /// Asyncronous counterpart to <see cref="OnSessionsChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper, SessionsChangedEventArgs)"/>.
+        /// Asynchronous counterpart to <see cref="OnSessionsChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper, SessionsChangedEventArgs)"/>.
         /// Used to allow direct calls to be properly awaited from other asynchronous methods.
         /// </summary>
         /// <param name="sender">Object that raised the event.</param>
@@ -782,11 +782,11 @@ namespace WindowsAudioSource
                     // If the current session is null and any session restriction settings are enabled, then we should try searching for a better session
                     if (AreCurrentSessionRestrictionSettingsEnabled(out var restrictionSettingsMessage))
                     {
-                        disallowMessage = $"Current session is null settings restricting the current session are enabled: {restrictionSettingsMessage}";
+                        disallowMessage = $"Current session is null and settings restricting the current session are enabled: {restrictionSettingsMessage}";
                     }
                     else
                     {
-                        // If no session restriction settings are enabled then the current sesion being null is entirely valid
+                        // If no session restriction settings are enabled then the current session being null is entirely valid
                         _logger.Debug("Ignoring sessions changed event: Current session is null and no settings restricting the current session are enabled");
                         return;
                     }
@@ -840,7 +840,7 @@ namespace WindowsAudioSource
 
         /// <!-- The documentation for this method (except for extra remarks and specifics to this method) is mostly inherited from OnPlaybackInfoChanged to reduce duplication. -->
         /// <remarks>
-        /// Asyncronous counterpart to <see cref="OnPlaybackInfoChanged(IGlobalSystemMediaTransportControlsSessionWrapper, PlaybackInfoChangedEventArgs)"/>.
+        /// Asynchronous counterpart to <see cref="OnPlaybackInfoChanged(IGlobalSystemMediaTransportControlsSessionWrapper, PlaybackInfoChangedEventArgs)"/>.
         /// Used to allow direct calls to be properly awaited from other asynchronous methods.
         /// <br/>
         /// <!-- Include the remarks from OnPlaybackInfoChanged here. -->
@@ -995,7 +995,7 @@ namespace WindowsAudioSource
 
         /// <!-- The documentation for this method (except for extra remarks and specifics to this method) is mostly inherited from OnMediaPropertiesChanged to reduce duplication. -->
         /// <remarks>
-        /// Asyncronous counterpart to <see cref="OnMediaPropertiesChanged(IGlobalSystemMediaTransportControlsSessionWrapper, MediaPropertiesChangedEventArgs)"/>.
+        /// Asynchronous counterpart to <see cref="OnMediaPropertiesChanged(IGlobalSystemMediaTransportControlsSessionWrapper, MediaPropertiesChangedEventArgs)"/>.
         /// Used to allow direct calls to be properly awaited from other asynchronous methods.
         /// <br/>
         /// <!-- Include the remarks from OnMediaPropertiesChanged here. -->
@@ -1452,7 +1452,7 @@ namespace WindowsAudioSource
             var sessionPlaybackType = session.GetPlaybackInfo()?.PlaybackType;
             if (sessionPlaybackType != null && sessionPlaybackType != MediaPlaybackType.Music)
             {
-                // Only aquire the lock if the setting is applicable to the current state
+                // Only acquire the lock if the setting is applicable to the current state
                 lock (_musicSessionsOnlyMutex)
                 {
                     if (_musicSessionsOnly)
@@ -1467,7 +1467,7 @@ namespace WindowsAudioSource
             var sessionSourceAppUserModelId = session.SourceAppUserModelId;
             if (!string.IsNullOrWhiteSpace(sessionSourceAppUserModelId))
             {
-                // Only aquire the lock if the setting is applicable to the current state
+                // Only acquire the lock if the setting is applicable to the current state
                 lock (_sessionSourceDisallowListMutex)
                 {
                     if (_disallowedAppUserModelIds.Contains(sessionSourceAppUserModelId))
@@ -1516,7 +1516,7 @@ namespace WindowsAudioSource
             // Sanity check in debug builds to catch event invocations while locked.
             // Monitor.IsEntered should be sufficient since we only care that the event isn't being raised from within a locked context,
             // which by definition only applies to the current thread.
-            // Unfortunately it's not possible to perfom a similar check for a semaphore, since semaphores are not thread affined.
+            // Unfortunately it's not possible to perform a similar check for a semaphore, since semaphores are not thread affined.
             Debug.Assert(!Monitor.IsEntered(_currentSessionMutex), "CurrentSession lock held during event invocation");
             Debug.Assert(!Monitor.IsEntered(_sessionManagerMutex), "SessionManager lock held during event invocation");
 

@@ -14,9 +14,9 @@ namespace WindowsAudioSource.Test.Helpers.Events
     /// Verifies invocations for a given event.
     /// </summary>
     /// <remarks>
-    /// This is similiar in concept to <see cref="Assert.Raises{T}(Action{EventHandler{T}}, Action{EventHandler{T}}, Action)"/>,
+    /// This is similar in concept to <see cref="Assert.Raises{T}(Action{EventHandler{T}}, Action{EventHandler{T}}, Action)"/>,
     /// but adds the ability to verify the event was raised a specific number of times.
-    /// Usage is also similiar, but instead of providing the test code as a parameter it is simply wrapped in a <see langword="using"/>
+    /// Usage is also similar, but instead of providing the test code as a parameter it is simply wrapped in a <see langword="using"/>
     /// block for an instance of <see cref="EventInvocationVerifier{TEventArgs}"/> along with a call to the desired verify method.
     /// </remarks>
     /// <typeparam name="TEventArgs">Type of args for the event.</typeparam>

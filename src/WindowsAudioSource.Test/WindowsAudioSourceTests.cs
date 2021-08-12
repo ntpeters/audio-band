@@ -126,7 +126,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -137,7 +137,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -274,7 +274,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -285,7 +285,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -398,7 +398,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -409,7 +409,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -637,7 +637,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -648,7 +648,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -1228,7 +1228,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -1239,7 +1239,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -1355,7 +1355,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -1366,7 +1366,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -1567,7 +1567,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -1578,7 +1578,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -1793,7 +1793,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -1804,7 +1804,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -1920,7 +1920,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -1931,7 +1931,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -2132,7 +2132,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -2143,7 +2143,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -2348,7 +2348,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -2359,7 +2359,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -2488,7 +2488,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -2499,7 +2499,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -2707,7 +2707,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -2718,7 +2718,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -2946,7 +2946,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -2957,7 +2957,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -3118,7 +3118,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -3129,7 +3129,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -3333,7 +3333,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -3344,7 +3344,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -3551,7 +3551,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -3562,7 +3562,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
@@ -3769,7 +3769,7 @@ namespace WindowsAudioSource.Test
 
             var initialTrackInfo = CreateInitialTestTrackInfo();
             var initialPosition = TimeSpan.FromSeconds(5);
-            var mockIntialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
+            var mockInitialTimelineProperties = CreateTimelinePropertiesMock(endTime: initialTrackInfo.TrackLength, position: initialPosition);
             var mockInitialMediaProperties = CreateMediaPropertiesMock(
                 trackTitle: initialTrackInfo.TrackName,
                 albumTitle: initialTrackInfo.Album,
@@ -3780,7 +3780,7 @@ namespace WindowsAudioSource.Test
             var initialSessionSource = "InitialSession";
             var mockInitialSession = new Mock<IGlobalSystemMediaTransportControlsSessionWrapper>();
             mockInitialSession.Setup(mock => mock.GetPlaybackInfo()).Returns(mockInitialPlaybackInfo.Object);
-            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockIntialTimelineProperties.Object);
+            mockInitialSession.Setup(mock => mock.GetTimelineProperties()).Returns(mockInitialTimelineProperties.Object);
             mockInitialSession.Setup(mock => mock.TryGetMediaPropertiesAsync()).Returns(Task.FromResult(mockInitialMediaProperties.Object).AsAsyncOperation());
             mockInitialSession.SetupGet(mock => mock.SourceAppUserModelId).Returns(initialSessionSource);
 
