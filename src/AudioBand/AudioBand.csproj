@@ -555,7 +555,31 @@
   https://stackoverflow.com/questions/1600962/displaying-the-build-date/50905092#comment109178118_50905092
   -->
   <Target Name="BuildDateTime" BeforeTargets="CoreCompile">
-    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.cs" Lines="using System %3B internal static partial class BuildInfo { public static long BuildDateTimeTicks = $([System.DateTime]::UtcNow.Ticks) %3B public static DateTime BuildDateTime =&gt; new DateTime(BuildDateTimeTicks, DateTimeKind.Utc) %3B }" Overwrite="true" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.cs" Lines="
+using System%3B
+
+namespace AudioBand
+{
+  // Lovingly adapted from this post and comment:
+  // https://stackoverflow.com/questions/1600962/displaying-the-build-date/50905092#comment109178118_50905092
+
+  /// &lt;summary&gt;
+  /// Provides metadata about the current build.
+  /// &lt;/summary&gt;
+  internal static partial class BuildInfo
+  {
+    /// &lt;summary&gt;
+    /// Gets the ticks representing the date and time when this build was produced in UTC.
+    /// &lt;/summary&gt;
+    public const long BuildDateTimeTicks = $([System.DateTime]::UtcNow.Ticks)%3B
+
+    /// &lt;summary&gt;
+    /// Gets the date and time that this build was produced in UTC.
+    /// &lt;/summary&gt;
+    public static DateTime BuildDateTime =&gt; new DateTime(BuildDateTimeTicks, DateTimeKind.Utc)%3B
+  }
+}"
+    Overwrite="true" />
     <ItemGroup>
       <Compile Include="$(IntermediateOutputPath)BuildInfo.cs" />
     </ItemGroup>
