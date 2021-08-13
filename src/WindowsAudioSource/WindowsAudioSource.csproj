@@ -53,10 +53,12 @@
     <Compile Include="SessionLogger.cs" />
     <Compile Include="SettingConstants.cs" />
     <Compile Include="Wrappers\ApiInformationProvider.cs" />
+    <Compile Include="Wrappers\AssemblyCustomAttributeProvider.cs" />
     <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionManagerWrapperFactory.cs" />
     <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionWrapper.cs" />
     <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionMediaPropertiesWrapper.cs" />
     <Compile Include="Wrappers\IApiInformationProvider.cs" />
+    <Compile Include="Wrappers\IAssemblyCustomAttributeProvider.cs" />
     <Compile Include="Wrappers\IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory.cs" />
     <Compile Include="Wrappers\IGlobalSystemMediaTransportControlsSessionMediaPropertiesWrapper.cs" />
     <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionPlaybackControlsWrapper.cs" />

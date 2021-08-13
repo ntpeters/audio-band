@@ -311,7 +311,16 @@ namespace WindowsAudioSource
         /// <summary>
         /// Gets the version of the audio source.
         /// </summary>
-        public string Version => GetType().Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().GetInformationalOrDevelopmentVersion();
+        /// <remarks>
+        /// Exposing a version for the audio source independent of the AudioBand version is useful for diagnosing unexpected
+        /// inconsistences in behavior from the logs.
+        /// <br/>
+        /// Specifically, local builds do not always seem to correctly copy the updated audio source binary into place when
+        /// the local build of AudioBand is installed, so being able to quickly compare the versions in the logs helps to
+        /// quickly identify when this happens. Inexplicably, this behavior still occasionally happens even when the
+        /// AudioBand toolbar is disabled and explorer is killed prior to running a rebuild.
+        /// </remarks>
+        public string Version => _assemblyCustomAttributeProvider.GetCustomAttribute<AssemblyInformationalVersionAttribute>(Assembly.GetExecutingAssembly()).GetInformationalOrDevelopmentVersion();
         #endregion Public Properties
 
         #region Events
@@ -356,6 +365,7 @@ namespace WindowsAudioSource
         #region Instance Variables
         private readonly IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory _windowsAudioSessionManagerFactory;
         private readonly IApiInformationProvider _apiInformationProvider;
+        private readonly IAssemblyCustomAttributeProvider _assemblyCustomAttributeProvider;
         private readonly SessionLogger _logger;
 
         private IGlobalSystemMediaTransportControlsSessionManagerWrapper _sessionManager;
@@ -401,23 +411,28 @@ namespace WindowsAudioSource
         /// <see cref="IApiInformationProvider"/>.
         /// </summary>
         public WindowsAudioSource()
-            : this(new GlobalSystemMediaTransportControlsSessionManagerWrapperFactory(), new ApiInformationProvider())
+            : this(new GlobalSystemMediaTransportControlsSessionManagerWrapperFactory(), new ApiInformationProvider(), new AssemblyCustomAttributeProvider())
         {
         }
 
         /// <summary>
-        /// Instantiates a new <see cref="WindowsAudioSource"/> with the provided <paramref name="windowsAudioSessionManagerFactory"/> and
-        /// <paramref name="apiInformationProvider"/>.
+        /// Instantiates a new <see cref="WindowsAudioSource"/> with the provided <paramref name="windowsAudioSessionManagerFactory"/>,
+        /// <paramref name="apiInformationProvider"/>, and <paramref name="assemblyCustomAttributeProvider"/>.
         /// </summary>
         /// <remarks>
         /// This constructor is provided mainly to support dependency injection for testing.
         /// </remarks>
         /// <param name="windowsAudioSessionManagerFactory">Session manager factory to use for getting a session manager instance.</param>
         /// <param name="apiInformationProvider">API information provider to use for determining whether the current version of Windows is supported.</param>
-        public WindowsAudioSource(IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory windowsAudioSessionManagerFactory, IApiInformationProvider apiInformationProvider)
+        /// <param name="assemblyCustomAttributeProvider">Provider used to retrieve custom attributes from an assembly.</param>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="windowsAudioSessionManagerFactory"/>, <paramref name="apiInformationProvider"/>, or <paramref name="assemblyCustomAttributeProvider"/> is null.
+        /// </exception>
+        public WindowsAudioSource(IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory windowsAudioSessionManagerFactory, IApiInformationProvider apiInformationProvider, IAssemblyCustomAttributeProvider assemblyCustomAttributeProvider)
         {
             _windowsAudioSessionManagerFactory = windowsAudioSessionManagerFactory ?? throw new ArgumentNullException(nameof(windowsAudioSessionManagerFactory));
             _apiInformationProvider = apiInformationProvider ?? throw new ArgumentNullException(nameof(apiInformationProvider));
+            _assemblyCustomAttributeProvider = assemblyCustomAttributeProvider ?? throw new ArgumentNullException(nameof(assemblyCustomAttributeProvider));
 
             // Intentionally not locking around current session here as it would cause too much contention due to the lock being acquired for every log call
             // This is only for log attribution, so it's not an issue if it's not always 100% accurate

@@ -45,6 +45,7 @@
     <Reference Include="System.Drawing" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="AssemblyInformationalVersionAttributeExtensionsTests.cs" />
     <Compile Include="EnumerableExtensionsTests.cs" />
     <Compile Include="Helpers\AudioSourceTestLogger.cs" />
     <Compile Include="Helpers\Events\Expectations\EventExpectation.cs" />

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Media;
@@ -40,6 +41,7 @@ namespace WindowsAudioSource.Test
         private readonly ITestOutputHelper _output;
         private readonly Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory> _mockSessionManagerFactory;
         private readonly Mock<IApiInformationProvider> _mockApiInformationProvider;
+        private readonly Mock<IAssemblyCustomAttributeProvider> _mockAssemblyCustomAttributeProvider;
         private readonly WindowsAudioSource _audioSource;
 
         public WindowsAudioSourceTests(ITestOutputHelper output)
@@ -51,7 +53,11 @@ namespace WindowsAudioSource.Test
             _mockApiInformationProvider.Setup(mock => mock.IsApiContractPresent(It.IsAny<string>(), It.IsAny<ushort>()))
                 .Returns(true);
 
-            _audioSource = new WindowsAudioSource(_mockSessionManagerFactory.Object, _mockApiInformationProvider.Object)
+            _mockAssemblyCustomAttributeProvider = new Mock<IAssemblyCustomAttributeProvider>();
+            _mockAssemblyCustomAttributeProvider.Setup(mock => mock.GetCustomAttribute<AssemblyInformationalVersionAttribute>(It.IsAny<Assembly>()))
+                .Returns(new AssemblyInformationalVersionAttribute("Test"));
+
+            _audioSource = new WindowsAudioSource(_mockSessionManagerFactory.Object, _mockApiInformationProvider.Object, _mockAssemblyCustomAttributeProvider.Object)
             {
                 Logger = new AudioSourceTestLogger(output)
             };
@@ -73,8 +79,9 @@ namespace WindowsAudioSource.Test
             // Use separate mocks here with no setup, since we expect the constructor not to call any methods on them
             var mockSessionManagerFactory = new Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory>();
             var mockApiInformationProvider = new Mock<IApiInformationProvider>();
+            var mockAssemblyCustomAttributeProvider =new Mock<IAssemblyCustomAttributeProvider>();
 
-            Assert.NotNull(new WindowsAudioSource(mockSessionManagerFactory.Object, mockApiInformationProvider.Object));
+            Assert.NotNull(new WindowsAudioSource(mockSessionManagerFactory.Object, mockApiInformationProvider.Object, mockAssemblyCustomAttributeProvider.Object));
         }
         #endregion Creation
 
@@ -96,6 +103,50 @@ namespace WindowsAudioSource.Test
                 Times.Once);
         }
         #endregion Name Property
+
+        #region Version Property
+        [Fact]
+        [Trait("Properties", "Version")]
+        public void WindowsAudioSource_GetVersion_WithValidVersion_ReturnsVersion()
+        {
+            var expectedVersion = "0.1.2.3";
+            var testInformationalVersionAttribute = new AssemblyInformationalVersionAttribute(expectedVersion);
+            _mockAssemblyCustomAttributeProvider.Setup(mock => mock.GetCustomAttribute<AssemblyInformationalVersionAttribute>(It.IsAny<Assembly>()))
+                .Returns(testInformationalVersionAttribute);
+
+            var actualVersion = _audioSource.Version;
+            Assert.Equal(expectedVersion, actualVersion);
+
+        }
+
+        [Fact]
+        [Trait("Properties", "Version")]
+        public void WindowsAudioSource_GetVersion_WithVersionTag_ReturnsDevelopmentVersion()
+        {
+#if DEBUG
+            var expectedBuildConfig = "Debug";
+#else
+            var expectedBuildConfig = "Release";
+#endif
+            var expectedBuildType = "Development";
+
+            var versionTag = "$version$";
+            var testInformationalVersionAttribute = new AssemblyInformationalVersionAttribute(versionTag);
+            _mockAssemblyCustomAttributeProvider.Setup(mock => mock.GetCustomAttribute<AssemblyInformationalVersionAttribute>(It.IsAny<Assembly>()))
+                .Returns(testInformationalVersionAttribute);
+
+            var actualVersion = _audioSource.Version;
+            var actualVersionComponents = actualVersion.Split('_');
+            Assert.Equal(3, actualVersionComponents.Length);
+
+            var actualBuildType = actualVersionComponents[0];
+            var actualBuildConfig = actualVersionComponents[1];
+            var actualBuildDateTime = actualVersionComponents[2];
+            Assert.Equal(expectedBuildType, actualBuildType);
+            Assert.Equal(expectedBuildConfig, actualBuildConfig);
+            Assert.True(DateTime.TryParse(actualBuildDateTime, out _));
+        }
+        #endregion Version Property
 
         #region ActivateAsync
         [Fact]
