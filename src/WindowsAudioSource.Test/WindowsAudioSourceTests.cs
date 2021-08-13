@@ -83,6 +83,42 @@ namespace WindowsAudioSource.Test
 
             Assert.NotNull(new WindowsAudioSource(mockSessionManagerFactory.Object, mockApiInformationProvider.Object, mockAssemblyCustomAttributeProvider.Object));
         }
+
+        [Fact]
+        [Trait("Creation", "Construct")]
+        public void WindowsAudioSource_CreateWithNullSessionManagerFactory_ThrowsArgumentNullException()
+        {
+            // Use separate mocks here with no setup, since we expect the constructor not to call any methods on them
+            var expectedExceptionParamName = "windowsAudioSessionManagerFactory";
+            var mockApiInformationProvider = new Mock<IApiInformationProvider>();
+            var mockAssemblyCustomAttributeProvider = new Mock<IAssemblyCustomAttributeProvider>();
+
+            Assert.Throws<ArgumentNullException>(expectedExceptionParamName, () => new WindowsAudioSource(null, mockApiInformationProvider.Object, mockAssemblyCustomAttributeProvider.Object));
+        }
+
+        [Fact]
+        [Trait("Creation", "Construct")]
+        public void WindowsAudioSource_CreateWithNullApiInformationProvider_ThrowsArgumentNullException()
+        {
+            // Use separate mocks here with no setup, since we expect the constructor not to call any methods on them
+            var expectedExceptionParamName = "apiInformationProvider";
+            var mockSessionManagerFactory = new Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory>();
+            var mockAssemblyCustomAttributeProvider = new Mock<IAssemblyCustomAttributeProvider>();
+
+            Assert.Throws<ArgumentNullException>(expectedExceptionParamName, () => new WindowsAudioSource(mockSessionManagerFactory.Object, null, mockAssemblyCustomAttributeProvider.Object));
+        }
+
+        [Fact]
+        [Trait("Creation", "Construct")]
+        public void WindowsAudioSource_CreateWithNullAssemblyCustomAttributeProvider_ThrowsArgumentNullException()
+        {
+            // Use separate mocks here with no setup, since we expect the constructor not to call any methods on them
+            var expectedExceptionParamName = "assemblyCustomAttributeProvider";
+            var mockSessionManagerFactory = new Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory>();
+            var mockApiInformationProvider = new Mock<IApiInformationProvider>();
+
+            Assert.Throws<ArgumentNullException>(expectedExceptionParamName, () => new WindowsAudioSource(mockSessionManagerFactory.Object, mockApiInformationProvider.Object, null));
+        }
         #endregion Creation
 
         #region Name Property
@@ -103,6 +139,36 @@ namespace WindowsAudioSource.Test
                 Times.Once);
         }
         #endregion Name Property
+
+        #region Logger Property
+        [Fact]
+        [Trait("Properties", "Logger")]
+        public void WindowsAudioSource_GetLogger_WithNoLoggerSet_ReturnsNull()
+        {
+            var mockSessionManagerFactory = new Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory>();
+            var mockApiInformationProvider = new Mock<IApiInformationProvider>();
+            var mockAssemblyCustomAttributeProvider = new Mock<IAssemblyCustomAttributeProvider>();
+            var audioSource = new WindowsAudioSource(mockSessionManagerFactory.Object, mockApiInformationProvider.Object, mockAssemblyCustomAttributeProvider.Object);
+
+            Assert.Null(audioSource.Logger);
+        }
+
+        [Fact]
+        [Trait("Properties", "Logger")]
+        public void WindowsAudioSource_GetLogger_WithLoggerSet_ReturnsLogger()
+        {
+            var mockSessionManagerFactory = new Mock<IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory>();
+            var mockApiInformationProvider = new Mock<IApiInformationProvider>();
+            var mockAssemblyCustomAttributeProvider = new Mock<IAssemblyCustomAttributeProvider>();
+            var mockLogger = new Mock<IAudioSourceLogger>();
+            var audioSource = new WindowsAudioSource(mockSessionManagerFactory.Object, mockApiInformationProvider.Object, mockAssemblyCustomAttributeProvider.Object)
+            {
+                Logger = mockLogger.Object
+            };
+
+            Assert.Equal(mockLogger.Object, audioSource.Logger);
+        }
+        #endregion Logger Property
 
         #region Version Property
         [Fact]
