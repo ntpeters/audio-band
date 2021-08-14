@@ -222,7 +222,7 @@ namespace WindowsAudioSource
                 }
 
                 _logger.Debug($"MusicSessionsOnly Setting Changed: {value}");
-                OnMusicSessionsOnlySettingChanged(newMusicSessionsOnlyValue);
+                LogEventInvocationIfFailed(MusicSessionsOnlySettingChanged, this, newMusicSessionsOnlyValue);
             }
         }
 
@@ -286,7 +286,7 @@ namespace WindowsAudioSource
                 if (listValueDidChange)
                 {
                     _logger.Debug($"SessionSourceDisallowList Changed: '{newDisallowedAppUserModelIdsDisplayText}'");
-                    OnSessionSourceDisallowListSettingChanged(newDisallowedAppUserModelIdsValue);
+                    LogEventInvocationIfFailed(SessionSourceDisallowListSettingChanged, this, newDisallowedAppUserModelIdsValue);
                 }
 
                 // If the raw text value of the setting changed then update the settings UI
@@ -353,6 +353,18 @@ namespace WindowsAudioSource
 
         public event EventHandler<RepeatMode> RepeatModeChanged;
         #endregion Events
+
+        #region Internal Events
+        /// <summary>
+        /// Occurs when the <see cref="MusicSessionsOnly"/> setting changes.
+        /// </summary>
+        private event EventHandler<bool> MusicSessionsOnlySettingChanged;
+
+        /// <summary>
+        /// Occurs when the <see cref="SessionSourceDisallowList"/> setting changes.
+        /// </summary>
+        private event EventHandler<IList<string>> SessionSourceDisallowListSettingChanged;
+        #endregion Internal Events
 
         #region Private Properties
         /// <summary>
@@ -437,6 +449,14 @@ namespace WindowsAudioSource
             // Intentionally not locking around current session here as it would cause too much contention due to the lock being acquired for every log call
             // This is only for log attribution, so it's not an issue if it's not always 100% accurate
             _logger = new SessionLogger(() => Logger, () => _currentSession?.SourceAppUserModelId);
+
+            // The astute reader may notice that we never unsubscribe from these events, which at a glance might seem like a terrible idea that introduces memory leaks.
+            // However, since these events and their handlers are internal to this class no external references can exist that would otherwise prevent garbage collection.
+            // Since we're subscribing in the constructor it may be logical to think that we should unsubscribe in the destructor, but as noted above that's unnecessary
+            // in this case and under normal circumstances doing so wouldn't matter since the when an external reference is still held due to an event the object would
+            // never become eligible for collection and would never be finalized.
+            MusicSessionsOnlySettingChanged += OnMusicSessionsOnlySettingChanged;
+            SessionSourceDisallowListSettingChanged += OnSessionSourceDisallowListSettingChanged;
         }
         #endregion Constructors
 
@@ -762,6 +782,18 @@ namespace WindowsAudioSource
         /// <param name="sender">Object that raised the event.</param>
         /// <param name="args">Arguments sent with the event.</param>
         private async void OnCurrentSessionChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, CurrentSessionChangedEventArgs args)
+        {
+            await OnCurrentSessionChangedAsync(sender, args);
+        }
+
+        /// <summary>
+        /// Asynchronous counterpart to <see cref="OnCurrentSessionChanged(IGlobalSystemMediaTransportControlsSessionManagerWrapper, CurrentSessionChangedEventArgs)"/>.
+        /// Used to allow direct calls to be properly awaited from other asynchronous methods.
+        /// </summary>
+        /// <param name="sender">Object that raised the event.</param>
+        /// <param name="args">Arguments sent with the event.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation of handling the current session changing.</returns>
+        private async Task OnCurrentSessionChangedAsync(IGlobalSystemMediaTransportControlsSessionManagerWrapper sender, CurrentSessionChangedEventArgs args)
         {
             if (sender == null)
             {
@@ -1346,15 +1378,25 @@ namespace WindowsAudioSource
         /// <remarks>
         /// When enabled, the currently available sessions will be searched to find ones that satisfy user settings and the one in the most active playback state is selected.
         /// </remarks>
+        /// <param name="sender">Object that raised the event.</param>
         /// <param name="newMusicSessionsOnlyValue">The new value of the <see cref="MusicSessionsOnly"/> setting.</param>
-        private void OnMusicSessionsOnlySettingChanged(bool newMusicSessionsOnlyValue) => OnCurrentSessionRestrictionSettingChanged(newMusicSessionsOnlyValue, null);
+        private async void OnMusicSessionsOnlySettingChanged(object sender, bool newMusicSessionsOnlyValue)
+        {
+            await OnCurrentSessionRestrictionSettingChangedAsync(newMusicSessionsOnlyValue, null);
+        }
 
         /// <summary>
         /// Handles changes to the <see cref="SessionSourceDisallowList"/> setting.
         /// </summary>
+        /// <remarks>
         /// When enabled, the currently available sessions will be searched to find ones that satisfy user settings and the one in the most active playback state is selected.
+        /// </remarks>
+        /// <param name="sender">Object that raised the event.</param>
         /// <param name="newSessionSourceDisallowListValue">The new value of the <see cref="SessionSourceDisallowList"/> setting.</param>
-        private void OnSessionSourceDisallowListSettingChanged(IList<string> newSessionSourceDisallowListValue) => OnCurrentSessionRestrictionSettingChanged(null, newSessionSourceDisallowListValue);
+        private async void OnSessionSourceDisallowListSettingChanged(object sender, IList<string> newSessionSourceDisallowListValue)
+        {
+            await OnCurrentSessionRestrictionSettingChangedAsync(null, newSessionSourceDisallowListValue);
+        }
 
         /// <summary>
         /// Common handler for changes to settings that restrict the current session.
@@ -1364,7 +1406,8 @@ namespace WindowsAudioSource
         /// <param name="newMusicSessionsOnlyValue">The new value of the <see cref="MusicSessionsOnly"/> setting, or null for no change.</param>
         /// <param name="newSessionSourceDisallowListValue">The new value of the <see cref="SessionSourceDisallowList"/> setting, or null for no change.</param>
         /// <param name="caller">The calling method.</param>
-        private void OnCurrentSessionRestrictionSettingChanged(bool? newMusicSessionsOnlyValue, IList<string> newSessionSourceDisallowListValue, [CallerMemberName] string caller = null)
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation of handling a change to a setting restricting the current session.</returns>
+        private async Task OnCurrentSessionRestrictionSettingChangedAsync(bool? newMusicSessionsOnlyValue, IList<string> newSessionSourceDisallowListValue, [CallerMemberName] string caller = null)
         {
             IGlobalSystemMediaTransportControlsSessionManagerWrapper currentSessionManager;
             lock (_sessionManagerMutex)
@@ -1375,12 +1418,12 @@ namespace WindowsAudioSource
             if (newMusicSessionsOnlyValue == true || newSessionSourceDisallowListValue?.Count > 0)
             {
                 _logger.Info($"Settings restricting the current session enabled. Looking for better session. SettingChanged='{caller}'");
-                OnSessionsChanged(currentSessionManager, null);
+                await OnSessionsChangedAsync(currentSessionManager, null);
             }
             else
             {
                 _logger.Info($"All settings restricting the current session disabled. Defaulting to the current session. SettingChanged='{caller}'");
-                OnCurrentSessionChanged(currentSessionManager, null);
+                await OnCurrentSessionChangedAsync(currentSessionManager, null);
             }
         }
         #endregion Setting Event Handler Delegates

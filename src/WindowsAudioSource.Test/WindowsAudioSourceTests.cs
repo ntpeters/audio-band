@@ -121,6 +121,39 @@ namespace WindowsAudioSource.Test
         }
         #endregion Creation
 
+        #region Cleanup
+        [Fact(Timeout = 5000)]
+        [Trait("Cleanup", "GarbageCollection")]
+        public async Task WindowsAudioSource_DiscardReference_ObjectGarbageCollected()
+        {
+            var audioSource = new WindowsAudioSource()
+            {
+                Logger = new AudioSourceTestLogger(_output)
+            };
+            Assert.NotNull(audioSource);
+
+            // Take a weak ref so we can check that the object gets collected
+            var weakAudioSource = new WeakReference<IAudioSource>(audioSource);
+
+            await audioSource.ActivateAsync();
+            await audioSource.DeactivateAsync();
+
+            // Disable this warning since we are intentionally setting the variable to null so that it is eligible for garbage collection
+#pragma warning disable IDE0059 // Unnecessary assignment of a value
+            audioSource = null;
+#pragma warning restore IDE0059 // Unnecessary assignment of a value
+
+            // Force garbage collection, wait on finalizers, and force a second collection for any objects
+            // the first collection added to the finalization queue
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            Assert.False(weakAudioSource.TryGetTarget(out var strongAudioSource), "Weak reference should fail to retrieve the target object.");
+            Assert.Null(strongAudioSource);
+        }
+        #endregion Cleanup
+
         #region Name Property
         [Theory]
         [Trait("Properties", "Name")]
