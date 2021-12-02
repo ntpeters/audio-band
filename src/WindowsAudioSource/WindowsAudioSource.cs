@@ -463,7 +463,7 @@ namespace WindowsAudioSource
         #region Activation
         public async Task ActivateAsync()
         {
-            _logger.Info($"Activating WindowsAudioSource. Version: '{Version}'");
+            _logger.Info($"Activating Windows audio source. Version: '{Version}'");
 
             if (!IsWindowsVersionSupported)
             {
@@ -477,7 +477,7 @@ namespace WindowsAudioSource
 
         public async Task DeactivateAsync()
         {
-            _logger.Info($"Deactivating WindowsAudioSource");
+            _logger.Info($"Deactivating Windows audio source");
             await SetSessionManagerAsync(null);
         }
         #endregion Activation
@@ -1569,7 +1569,7 @@ namespace WindowsAudioSource
                 $"Previous={sessionControls?.IsPreviousEnabled}; " +
                 $"Repeat={sessionControls?.IsRepeatEnabled}; " +
                 $"Shuffle={sessionControls?.IsShuffleEnabled}; " +
-                $"PlaybackPosition={sessionControls?.IsPlaybackPositionEnabled}; ");
+                $"PlaybackPosition={sessionControls?.IsPlaybackPositionEnabled}");
         }
 
         /// <summary>
