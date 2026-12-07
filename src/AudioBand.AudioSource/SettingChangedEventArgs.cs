@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace AudioBand.AudioSource
 {
@@ -23,5 +23,8 @@ namespace AudioBand.AudioSource
         /// </summary>
         /// <value>The name of the setting.</value>
         public string SettingName { get; set; }
+
+        /// <inheritdoc/>
+        public override string ToString() => $"{nameof(SettingName)}='{SettingName}'";
     }
 }

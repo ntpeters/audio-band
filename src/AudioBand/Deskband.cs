@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using AudioBand.AudioSource;
+using AudioBand.Extensions;
 using AudioBand.Logging;
 using AudioBand.Messages;
 using AudioBand.Settings;
@@ -53,7 +54,7 @@ namespace AudioBand
             Options.MinHorizontalSize = initialSize;
             AudioBandLogManager.Initialize();
             _logger = AudioBandLogManager.GetLogger("AudioBand");
-            _logger.Info("Starting AudioBand. Version: {version}, OS: {os}", GetType().Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion, Environment.OSVersion);
+            _logger.Info("Starting AudioBand. Version: {version}, OS: {os}", GetType().Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().GetInformationalOrDevelopmentVersion(), Environment.OSVersion);
 
             StartupCheck();
 

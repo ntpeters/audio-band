@@ -1,0 +1,135 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{398A9CA6-6A19-4B97-9D40-EDF6C3F0C7A1}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>WindowsAudioSource</RootNamespace>
+    <AssemblyName>WindowsAudioSource</AssemblyName>
+    <TargetFrameworkVersion>v4.7</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
+    <TargetFrameworkProfile />
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Extensions\AssemblyInformationalVersionAttributeExtensions.cs" />
+    <Compile Include="Extensions\EnumerableExtensions.cs" />
+    <Compile Include="Extensions\RandomAccessStreamReferenceExtensions.cs" />
+    <Compile Include="Extensions\RepeatModeExtensions.cs" />
+    <Compile Include="Extensions\TypedEventHandlerExtensions.cs" />
+    <Compile Include="SessionLogger.cs" />
+    <Compile Include="SettingConstants.cs" />
+    <Compile Include="Wrappers\ApiInformationProvider.cs" />
+    <Compile Include="Wrappers\AssemblyCustomAttributeProvider.cs" />
+    <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionManagerWrapperFactory.cs" />
+    <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionWrapper.cs" />
+    <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionMediaPropertiesWrapper.cs" />
+    <Compile Include="Wrappers\IApiInformationProvider.cs" />
+    <Compile Include="Wrappers\IAssemblyCustomAttributeProvider.cs" />
+    <Compile Include="Wrappers\IGlobalSystemMediaTransportControlsSessionManagerWrapperFactory.cs" />
+    <Compile Include="Wrappers\IGlobalSystemMediaTransportControlsSessionMediaPropertiesWrapper.cs" />
+    <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionPlaybackControlsWrapper.cs" />
+    <Compile Include="Wrappers\IGlobalSystemMediaTransportControlsSessionPlaybackControlsWrapper.cs" />
+    <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionPlaybackInfoWrapper.cs" />
+    <Compile Include="Wrappers\IGlobalSystemMediaTransportControlsSessionPlaybackInfoWrapper.cs" />
+    <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionTimelinePropertiesWrapper.cs" />
+    <Compile Include="Wrappers\IGlobalSystemMediaTransportControlsSessionTimelinePropertiesWrapper.cs" />
+    <Compile Include="Wrappers\IGlobalSystemMediaTransportControlsSessionWrapper.cs" />
+    <Compile Include="Wrappers\IGlobalSystemMediaTransportControlsSessionManagerWrapper.cs" />
+    <Compile Include="Wrappers\GlobalSystemMediaTransportControlsSessionManagerWrapper.cs" />
+    <Compile Include="WindowsAudioSource.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Wrappers\IInstanceWrapper.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AudioBand.AudioSource\AudioBand.AudioSource.csproj">
+      <Project>{30f2bfea-788a-494d-88e7-f2070528ebea}</Project>
+      <Name>AudioBand.AudioSource</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts">
+      <Version>10.0.19041.1</Version>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="AudioSource.manifest">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <PropertyGroup>
+    <PostBuildEvent>if NOT "$(Configuration)" == "Release" (
+  (robocopy "$(TargetDir)\" "$(SolutionDir)AudioBand\$(OutDir)AudioSources\Windows\\" /xf AudioBand.AudioSource.*)  ^&amp; IF %25ERRORLEVEL%25 LEQ 1 exit 0
+) ELSE (
+  (robocopy "$(TargetDir)\" "$(TargetDir)Windows\\" /xf AudioBand.AudioSource.*) ^&amp; IF %25ERRORLEVEL%25 LEQ 1 exit 0
+)</PostBuildEvent>
+  </PropertyGroup>
+  <!-- Prebuild step to generate a class containing the date and time of the build
+  Lovingly adapted from this post and comment:
+  https://stackoverflow.com/questions/1600962/displaying-the-build-date/50905092#comment109178118_50905092
+  -->
+  <Target Name="BuildDateTime" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.cs" Lines="
+using System%3B
+
+namespace WindowsAudioSource
+{
+  // Lovingly adapted from this post and comment:
+  // https://stackoverflow.com/questions/1600962/displaying-the-build-date/50905092#comment109178118_50905092
+
+  /// &lt;summary&gt;
+  /// Provides metadata about the current build.
+  /// &lt;/summary&gt;
+  internal static partial class BuildInfo
+  {
+    /// &lt;summary&gt;
+    /// The ticks representing the date and time when this build was produced in UTC.
+    /// &lt;/summary&gt;
+    public const long BuildDateTimeTicks = $([System.DateTime]::UtcNow.Ticks)%3B
+
+    /// &lt;summary&gt;
+    /// Gets the date and time that this build was produced in UTC.
+    /// &lt;/summary&gt;
+    public static DateTime BuildDateTime =&gt; new DateTime(BuildDateTimeTicks, DateTimeKind.Utc)%3B
+  }
+}"
+    Overwrite="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)BuildInfo.cs" />
+    </ItemGroup>
+  </Target>
+</Project>
