@@ -9,6 +9,8 @@
 # Audio Band
 Audio Band allows you to display song information in the taskbar.
 
+> NOTE: This is a fork of the original Audio Band adding an audio source for the system-detected currently playing media.
+
 <img align="right" src="screenshots/demo.gif"/>
 
 ## Features
